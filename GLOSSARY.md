@@ -16,6 +16,22 @@ _Avoid_: Job, execution
 One unit of work defined in a **Workflow** and carried out in each **Run**, by one **Agent** at a time.
 _Avoid_: Node, step, job
 
+**Brief**:
+The instructions a **Task** gives its **Agent**, written in the **Workflow**.
+_Avoid_: Prompt (for the written instructions), description
+
+**Input**:
+A value the **User** gives when starting a **Run**, declared by its **Workflow**.
+_Avoid_: Parameter, argument, variable
+
+**Output**:
+A file a **Task** declares it will produce, passed on to the **Tasks** that depend on it.
+_Avoid_: Artifact, result
+
+**Fast path**:
+Starting a **Run** of one **Task** from the web UI, without a **Workflow** file.
+_Avoid_: Quick task, ad-hoc run
+
 **Gate**:
 A point where work waits for a human decision, either set in a **Workflow** or raised by an **Agent**'s question.
 _Avoid_: Approval, checkpoint
