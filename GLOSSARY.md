@@ -64,6 +64,10 @@ _Avoid_: Subscription (for the general idea), account, funding
 The rule on a **Plan** that decides when aim stops using it, such as a quota floor or a spend cap.
 _Avoid_: Limit, quota (for the rule itself)
 
+**Meter**:
+One measure of how much of a **Plan** is used over a window, such as the share of a weekly quota or the tokens spent this month. A **Budget** decides from a **Plan**'s **Meters**.
+_Avoid_: Quota (for the measure), usage, gauge
+
 ## Running
 
 **Sandbox**:
