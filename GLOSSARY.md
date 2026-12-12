@@ -5,7 +5,7 @@ aim runs AI coding agents as a workflow of tasks across your plans and hosts, an
 ## Work
 
 **Workflow**:
-A definition of **Tasks**, how they depend on each other and where they wait at **Gates**.
+A definition of **Tasks**, how they depend on each other and where work waits at **Gates**.
 _Avoid_: Pipeline, DAG (as the name of the thing)
 
 **Run**:
@@ -13,11 +13,11 @@ One execution of a **Workflow**.
 _Avoid_: Job, execution
 
 **Task**:
-One unit of work in a **Run**, done by one **Agent** at a time.
+One unit of work defined in a **Workflow** and carried out in each **Run**, by one **Agent** at a time.
 _Avoid_: Node, step, job
 
 **Gate**:
-A point in a **Run** where it waits for a human decision.
+A point in a **Workflow** where work waits for a human decision.
 _Avoid_: Approval, checkpoint
 
 ## Agents
@@ -51,11 +51,11 @@ _Avoid_: Limit, quota (for the rule itself)
 ## Running
 
 **Sandbox**:
-The isolation a **Session** runs in, such as a container or a VM, or none for a **Task** that must change the **Host** itself.
+The isolation a **Session** runs in on a **Host**, such as a container or a VM. A **Task** that must change the **Host** itself runs with the **Sandbox** off.
 _Avoid_: Runtime, environment, container (for the general idea)
 
 **Host**:
-A machine that can run **Sandboxes**, such as one of your own computers or a cloud VM.
+A machine where **Sessions** run, such as one of your own computers or a cloud VM.
 _Avoid_: Worker, node, site
 
 **Placement**:
