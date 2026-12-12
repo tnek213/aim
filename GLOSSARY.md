@@ -17,8 +17,20 @@ One unit of work defined in a **Workflow** and carried out in each **Run**, by o
 _Avoid_: Node, step, job
 
 **Gate**:
-A point in a **Workflow** where work waits for a human decision.
+A point where work waits for a human decision, either set in a **Workflow** or raised by an **Agent**'s question.
 _Avoid_: Approval, checkpoint
+
+**Verify step**:
+The check that decides whether a **Task**'s work is done, set before the **Agent** starts.
+_Avoid_: Test (for the general idea), validation
+
+**Thread**:
+A conversation at a **Gate** between the **User** and the **Agent**, tied to an **Anchor**.
+_Avoid_: Comment (for the whole conversation), discussion
+
+**Anchor**:
+What a **Thread** is about, such as lines of code or a whole file, in a given version.
+_Avoid_: Target, location
 
 ## Agents
 
@@ -61,3 +73,7 @@ _Avoid_: Worker, node, site
 **Placement**:
 The choice of **Host** for a **Task**, from the **Hosts** available and their load.
 _Avoid_: Scheduling
+
+**Forge**:
+The service hosting the **User**'s repo, where aim pushes branches and opens pull requests.
+_Avoid_: Git host, remote
