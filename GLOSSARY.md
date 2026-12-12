@@ -1,0 +1,87 @@
+# aim
+
+aim runs AI coding agents as a workflow of tasks across your plans and hosts, and stops at gates where you decide.
+
+## Work
+
+**Workflow**:
+A definition of **Tasks**, how they depend on each other and where work waits at **Gates**.
+_Avoid_: Pipeline, DAG (as the name of the thing)
+
+**Run**:
+One execution of a **Workflow**.
+_Avoid_: Job, execution
+
+**Task**:
+One unit of work defined in a **Workflow** and carried out in each **Run**, by one **Agent** at a time.
+_Avoid_: Node, step, job
+
+**Gate**:
+A point where work waits for a human decision, either set in a **Workflow** or raised by an **Agent**'s question.
+_Avoid_: Approval, checkpoint
+
+**Verification**:
+The check that decides whether a **Task**'s work is done, defined before work on the **Task** begins.
+_Avoid_: Verify step, test (for the general idea), validation
+
+**Thread**:
+A conversation at a **Gate** between the **User** and the **Agent**, tied to an **Anchor**.
+_Avoid_: Comment (for the whole conversation), discussion
+
+**Anchor**:
+The place in a given version that a **Thread** refers to, such as lines of code or a whole file.
+_Avoid_: Target, location
+
+## Agents
+
+**Agent**:
+A CLI coding tool that can work on a **Task**, such as Claude Code, Codex or opencode.
+_Avoid_: Worker, bot, assistant
+
+**Session**:
+One running instance of an **Agent**, working on one **Task**.
+_Avoid_: Agent (for the running instance), process
+
+**Turn**:
+One stretch of an **Agent**'s work in a **Session**, from a message until it stops: done, asking a question, interrupted or failed.
+_Avoid_: Step, round, iteration
+
+**Model**:
+A specific AI model an **Agent** uses, paid for through a **Plan**.
+_Avoid_: Engine, LLM (as a name)
+
+## Paying
+
+**User**:
+A person who coordinates their own work in aim, using only their own **Plans**.
+_Avoid_: Tenant, team member, customer
+
+**Plan**:
+How the use of a **Model** is paid for, either a subscription with a quota or an API account billed per token. A **Plan** belongs to exactly one **User**.
+_Avoid_: Subscription (for the general idea), account, funding
+
+**Budget**:
+The rule on a **Plan** that decides when aim stops using it, such as a quota floor or a spend cap.
+_Avoid_: Limit, quota (for the rule itself)
+
+## Running
+
+**Sandbox**:
+The isolation a **Session** runs in on a **Host**, such as a container or a VM. A **Task** that must change the **Host** itself runs with the **Sandbox** off.
+_Avoid_: Runtime, environment, container (for the general idea)
+
+**Workspace**:
+The files a **Task** works on and keeps between **Sessions**: its branch checkout and the **Agent**'s session state, kept on the **Host**. A **Sandbox** gives a **Session** access to a **Workspace**.
+_Avoid_: Worktree, volume
+
+**Host**:
+A machine where **Sessions** run, such as one of your own computers or a cloud VM.
+_Avoid_: Worker, node, site
+
+**Placement**:
+The choice of **Host** for a **Task**, from the **Hosts** available and their load.
+_Avoid_: Scheduling
+
+**Forge**:
+The service that hosts the **User**'s repo and its pull requests.
+_Avoid_: Git host, remote
