@@ -70,6 +70,10 @@ _Avoid_: Limit, quota (for the rule itself)
 The isolation a **Session** runs in on a **Host**, such as a container or a VM. A **Task** that must change the **Host** itself runs with the **Sandbox** off.
 _Avoid_: Runtime, environment, container (for the general idea)
 
+**Workspace**:
+The files a **Task** works on and keeps between **Sessions**: its branch checkout and the **Agent**'s session state, kept on the **Host**. A **Sandbox** gives a **Session** access to a **Workspace**.
+_Avoid_: Worktree, volume
+
 **Host**:
 A machine where **Sessions** run, such as one of your own computers or a cloud VM.
 _Avoid_: Worker, node, site
