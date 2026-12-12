@@ -42,6 +42,10 @@ _Avoid_: Worker, bot, assistant
 One running instance of an **Agent**, working on one **Task**.
 _Avoid_: Agent (for the running instance), process
 
+**Turn**:
+One stretch of an **Agent**'s work in a **Session**, from a message until it stops: done, asking a question, interrupted or failed.
+_Avoid_: Step, round, iteration
+
 **Model**:
 A specific AI model an **Agent** uses, paid for through a **Plan**.
 _Avoid_: Engine, LLM (as a name)
