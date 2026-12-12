@@ -28,8 +28,16 @@ _Avoid_: Verify step, test (for the general idea), validation
 A conversation at a **Gate** between the **User** and the **Agent**, tied to an **Anchor**.
 _Avoid_: Comment (for the whole conversation), discussion
 
+**Review Thread**:
+A **Thread** the **User** opens, which stays open until the **User** resolves it.
+_Avoid_: Review comment
+
+**Explanation Thread**:
+A **Thread** the **Agent** opens to explain a choice it made, accepted unless the **User** answers it.
+_Avoid_: Note, rationale
+
 **Anchor**:
-The place in a given version that a **Thread** refers to, such as lines of code or a whole file.
+The place in a given version that a **Thread** refers to: lines of code, a whole file or a directory.
 _Avoid_: Target, location
 
 ## Agents
