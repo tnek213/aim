@@ -14,6 +14,6 @@ The five default triage labels, each named after its role (`needs-triage`, `need
 
 Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
 
-### ADR review
+### ADR and glossary review
 
-ADR PRs are short, so the user reviews them in the terminal. Show the full ADR text, then ask whether to merge (with AskUserQuestion in Claude Code). On yes, merge with `gh pr merge <n> --merge --delete-branch`.
+ADR and glossary PRs are short, so the user reviews them in the terminal. For an ADR, show the full ADR text. For a glossary change, show the diff with 5 lines of context (`git diff -U5`). Then ask whether to merge (with AskUserQuestion in Claude Code). On yes, merge with `gh pr merge <n> --merge --delete-branch`.
