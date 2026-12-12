@@ -20,16 +20,16 @@ _Avoid_: Node, step, job
 A point where work waits for a human decision, either set in a **Workflow** or raised by an **Agent**'s question.
 _Avoid_: Approval, checkpoint
 
-**Verify step**:
-The check that decides whether a **Task**'s work is done, set before the **Agent** starts.
-_Avoid_: Test (for the general idea), validation
+**Verification**:
+The check that decides whether a **Task**'s work is done, defined before work on the **Task** begins.
+_Avoid_: Verify step, test (for the general idea), validation
 
 **Thread**:
 A conversation at a **Gate** between the **User** and the **Agent**, tied to an **Anchor**.
 _Avoid_: Comment (for the whole conversation), discussion
 
 **Anchor**:
-What a **Thread** is about, such as lines of code or a whole file, in a given version.
+The place in a given version that a **Thread** refers to, such as lines of code or a whole file.
 _Avoid_: Target, location
 
 ## Agents
@@ -75,5 +75,5 @@ The choice of **Host** for a **Task**, from the **Hosts** available and their lo
 _Avoid_: Scheduling
 
 **Forge**:
-The service hosting the **User**'s repo, where aim pushes branches and opens pull requests.
+The service that hosts the **User**'s repo and its pull requests.
 _Avoid_: Git host, remote
