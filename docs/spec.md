@@ -140,17 +140,54 @@ tasks:
 
 Decided in [What does a Workflow file look like?](https://github.com/tnek213/aim/issues/16), with `handover` from [Where does Run state live, and how does a Run resume?](https://github.com/tnek213/aim/issues/17) and `secrets`, `network` and `limits` from [Sandbox security in release 1](https://github.com/tnek213/aim/issues/20).
 
+## Runs
+
+### Starting a Run
+
+The User starts a Run from the web UI by picking a Source and one of its Workflows, or by using the Fast path. The Run start form has a field for each Input and gathers every approval that depends only on what is known at Run start, such as a Sandbox-off plan for a Task with no `needs` or a new or changed repo Dockerfile. aim stores the Workflow copy and the Inputs with the Run.
+
+### States
+
+- **Run:** `running`, `failed`, `succeeded` (its work has landed) or `abandoned`. A Run that only waits is `running`, and the web UI shows why it waits.
+- **Task:** `pending`, `waiting` (with a reason: a Host slot, a Budget or a Gate), `running`, `verifying`, `done`, `failed` or `interrupted`.
+
+### Resume
+
+A failed Run resumes only when the User clicks Resume. It uses the Workflow copy and Inputs stored at Run start, never a fresh read of the file, so a changed Workflow means a new Run. Tasks that are `done` stay done with their work untouched. Failed Tasks and Tasks that never started run from there, each on its pinned Host, and may wait for a free slot. For each failed Task the User picks one of:
+
+- **Continue** the same Session with a new Turn that says why it failed. This is the default.
+- **Restart the Session:** a fresh Session over the same Workspace, keeping its files.
+- **Start over:** reset the Workspace to where the Task began and open a new Session, like a Gate's Reject.
+
+Verification retries count from zero again, and the User may change the Task's Model list for this resume only.
+
+### When aim restarts or crashes
+
+Waiting Tasks come back unchanged from the store. At startup, every Task whose Turn was in flight is marked `interrupted`, its container is stopped, and aim resumes its stored Agent session with a fixed "aim restarted, continue" message. Each restart shows in the Run's timeline. A Task interrupted twice in a row without finishing a Turn fails instead of looping. aim never reattaches to running Agent processes.
+
+### The store
+
+- aim keeps its records (Users, Plans, Sources, Runs, Tasks, Sessions, Gates, Threads and the usage record) in an embedded SQLite file in its data directory, `$XDG_DATA_HOME/aim` by default and configurable. The store sits behind an interface, so another database can come later.
+- Every Session's events, normalized and raw, and the output of every Verification attempt are stored there too. The Agent's own session folders in the Workspace are used only to resume, never as history.
+- Handover files are stored with the Run when their Task ends.
+- Workspaces live at `<data>/workspaces/<run>/<task>`.
+
+### What is kept
+
+A Run's record, events, Verification logs, Threads and handover files are kept after it succeeds or is abandoned, until the User deletes the Run in the web UI. The web UI shows the disk each Run uses. Automatic retention rules come later. Deleting a Run never touches what has landed in the Source or on a Forge.
+
+Decided in [Where does Run state live, and how does a Run resume?](https://github.com/tnek213/aim/issues/17), with the Run start form from [Sandbox security in release 1](https://github.com/tnek213/aim/issues/20).
+
 ## Sections to come
 
-1. Runs: start, state, resume and the store
-2. Agents, Sessions and Turns
-3. Verification and retries
-4. Plans, Budgets and Meters
-5. Sandboxes and Sandbox security
-6. Hosts and Placement
-7. Gates, Threads and Quick answers
-8. Sources, landing and Forges
-9. Users, sign-in and secrets
-10. The web UI
-11. Stack and shipping
-12. Project practices
+1. Agents, Sessions and Turns
+2. Verification and retries
+3. Plans, Budgets and Meters
+4. Sandboxes and Sandbox security
+5. Hosts and Placement
+6. Gates, Threads and Quick answers
+7. Sources, landing and Forges
+8. Users, sign-in and secrets
+9. The web UI
+10. Stack and shipping
+11. Project practices
