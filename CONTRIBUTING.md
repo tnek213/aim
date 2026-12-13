@@ -61,6 +61,15 @@ npm ci --ignore-scripts --prefix tools/markdownlint
 tools/markdownlint/node_modules/.bin/markdownlint-cli2
 ```
 
+To run Semgrep yourself, install it (for example with `pipx install semgrep`)
+and run the scan of the CI workflow:
+
+```sh
+semgrep scan --metrics=off --error \
+  --config p/golang --config p/typescript --config p/react \
+  --config p/dockerfile --config p/github-actions --config p/secrets .
+```
+
 ### Markdown
 
 markdownlint checks every Markdown file with the settings in
