@@ -1,11 +1,10 @@
 # Contributing
 
-Collaborators are welcome and appreciated. Bug reports, ideas, docs fixes and
-code all help aim grow in the open. To start on a new feature, open an issue
-first ([Before you start on a feature](#before-you-start-on-a-feature)).
+Collaborators are welcome and appreciated. Bug reports and ideas help aim grow
+in the open, and so do docs fixes and code. To start on a new feature, open an
+issue first ([Before you start on a feature](#before-you-start-on-a-feature)).
 
-aim has one maintainer for now. There is no promise of a review time or of a
-change going in.
+There is no promise of a review time or of a change going in.
 
 aim is in early development and has no release yet. Anything may still change.
 
@@ -47,19 +46,18 @@ it.
   its terms.
 - `docs/adr/` holds the decisions that shape the code. Read the ones that touch
   your change.
-- [AGENTS.md](AGENTS.md) has the rules every change follows, for people and
-  agents alike.
+- [AGENTS.md](AGENTS.md) has the workflow the maintainer's agents follow.
 
 ### Checks
 
 The CI workflow (`.github/workflows/ci.yml`) runs markdownlint and Semgrep on
-every pull request and every push to main. Both must pass before a change goes
-in.
+every pull request and every push to main. The maintainer merges a change only
+when both pass.
 
 To run markdownlint yourself:
 
 ```sh
-npm ci --prefix tools/markdownlint
+npm ci --ignore-scripts --prefix tools/markdownlint
 tools/markdownlint/node_modules/.bin/markdownlint-cli2
 ```
 
@@ -82,9 +80,8 @@ that folder. The changed lock file goes into the change.
 
 Write commit messages as <https://cbea.ms/git-commit/> describes:
 
-- The subject line is in the imperative mood ("Add", "Fix", "Explain") and
-  capitalized, without a period at the end. It has about 50 characters and at
-  most 72.
+- The subject line is capitalized and in the imperative mood, as in "Add" or
+  "Fix". It ends without a period and has about 50 characters, at most 72.
 - A body comes only when the change needs more detail or its motivation
   explained. Leave a blank line after the subject and wrap the body at 72
   characters. It says what changed and why. The diff shows how.
