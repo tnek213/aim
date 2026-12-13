@@ -490,9 +490,44 @@ A Forge kind is an in-process adapter with `detect(remote URL)`, `open(branch, b
 
 Decided in [Where does Run state live, and how does a Run resume?](https://github.com/tnek213/aim/issues/17) and [How does a Run's work land as a PR?](https://github.com/tnek213/aim/issues/18).
 
+## Users, sign-in and secrets
+
+Release 1 has one User, but ownership is built in from day one so several Users fit later without a migration.
+
+### Ownership
+
+- Plans, Sources, secrets and Runs carry an owning User. Tasks, Sessions, Gates, Threads and the usage record hang off a Run or a Plan.
+- Workflows come from a Source and belong to its owner.
+- Hosts belong to the aim instance, not to a User, so later Users share Host slots.
+
+### Signing in
+
+- The web UI always asks for a password. On first start a setup page creates the User. Sessions are cookies.
+- aim listens on 127.0.0.1 by default, and the address is configurable.
+- Users carry an admin flag. The User created on first start is admin and may change instance settings: Hosts, the listen address and the data directory. Release 1 has no page for adding Users.
+- A forgotten password is reset on the Host with `aim user reset-password <name>`, a maintenance subcommand, not a CLI for Runs.
+- Passkeys come later.
+
+### Secrets at rest
+
+Secrets, Forge tokens and other credentials stored in SQLite are encrypted with an instance key file (mode 0600) in the config directory, apart from the data directory, so a copied database or backup leaks nothing on its own. If the key is lost, aim still starts, marks every value it can't read, and the User enters them again. Runs and history are unaffected.
+
+### Agent sign-in
+
+- A Plan's Agent is signed in from the web UI. aim runs the Agent's own login command in a pseudo-terminal in the Plan's utility Sandbox and shows its output in a console on the page. The User answers the CLI's prompts in a field whose input goes to its stdin.
+- Each Agent adapter declares its login command and how to tell whether it is signed in, so new Agents plug in easily.
+- The console output is not kept after the login ends.
+- Credentials live in `<data>/users/<user>/plans/<plan>/` and are mounted into that Plan's Sessions and its utility Sandbox.
+- Importing existing credential files from the Host's home directory is offered as a shortcut.
+
+### Named secrets
+
+The User stores named secrets in the web UI, and a Task asks for them by name with `secrets:`. How they reach a Session is in Sandboxes and Sandbox security.
+
+Decided in [How do Plans, Runs and secrets belong to a User in release 1?](https://github.com/tnek213/aim/issues/35) and [Sandbox security in release 1](https://github.com/tnek213/aim/issues/20).
+
 ## Sections to come
 
-1. Users, sign-in and secrets
-2. The web UI
-3. Stack and shipping
-4. Project practices
+1. The web UI
+2. Stack and shipping
+3. Project practices
