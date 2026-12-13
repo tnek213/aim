@@ -59,18 +59,98 @@ These are not built in release 1. They are listed so release 1 does not block th
 
 Decided in [What is in aim's first release?](https://github.com/tnek213/aim/issues/7) and refined by the later tickets on the [first-release map](https://github.com/tnek213/aim/issues/2).
 
+## Workflow files
+
+A Workflow is a reusable recipe, not a one-off plan. Each Run of it starts with Inputs the User fills in on the web UI.
+
+### The file
+
+- YAML with `version: 1`, one file per Workflow at `.aim/workflows/<name>.yaml`. The file name is the Workflow's name, and a repo may have several.
+- aim publishes a JSON Schema so editors check the file as it is written.
+- Keys use the glossary's words, such as `verification`, not `verify`.
+- aim reads the file from the Source's base version at Run start and keeps that copy with the Run. Editing the file during a Run changes nothing for that Run.
+- A file with errors is listed in the web UI with its errors and cannot be started. Errors include an unknown placeholder, an unknown Task id in `needs` and a cycle.
+
+### Workflow-level keys
+
+- `version`: always `1` in release 1.
+- `inputs`: the Inputs, text only in release 1, each with optional `required` and `multiline`. They become fields on the Run start form.
+- `models`: the default Model list, as `agent:model` in order of preference.
+- `image: { dockerfile: <path> }`: an optional repo Dockerfile, built `FROM` aim's base image (see Sandboxes).
+- Defaults for the Task keys `verification`, `review`, `network` and `limits`.
+
+### Task keys
+
+`tasks` is a map from Task id to Task.
+
+- **Brief:** exactly one of `brief:` (inline text) or `brief_file:` (a Markdown file, relative to the Workflow file). A Brief uses Inputs through `{{ inputs.<name> }}`, plain substitution with no conditionals or loops.
+- **`needs: [ids]`:** the Tasks this one depends on. Tasks with no path between them run in parallel, so there is no separate parallel block.
+- **`models`:** replaces the Workflow's list for this Task, with no merging. A Workflow never names a Plan, since a Model gets its Plan from its Agent.
+- **`verification`:** `{ kind: commands, run: [...], retries: N }`. See Verification and retries. A Task without Verification is done when its Agent says so, and the web UI marks it unverified.
+- **`review`:** whether a review Gate follows the Task, `true` by default.
+- **`sandbox`:** nothing for the default isolated Sandbox, `off` for a Task that changes the Host, or `{ needs: [<capability>] }`, such as `containers-inside`. A Task asks for capabilities, never for a Sandbox kind.
+- **`outputs: [paths]`:** files in the Source the Task must produce.
+- **`handover: [paths]`:** files for the Tasks that need this one, which must not go into the Source. The Session writes them to `/aim/handover`, and each dependent Task reads them read-only at `/aim/from/<task>/`. Verification checks that both `outputs` and `handover` files exist.
+- **`secrets: [names]`:** named secrets of the User, passed to the Session as environment variables.
+- **`network: { allow: [hosts] }`:** an opt-in egress allowlist. The Agent's own API hosts are always allowed.
+- **`limits`:** overrides for CPU, memory and the 60 minute Turn limit.
+
+### Defaults
+
+Defaults stack from lowest to highest priority: the User's settings in aim, an optional repo `.aim/config.yaml` (`models`, `verification`, `image`, `review`, `network`, `limits`), the Workflow, then the Task.
+
+### Between Tasks
+
+Besides the code, a Task's first message carries the final message of each Task it `needs`, the list of their Outputs and where their handover files are. How their work combines is in Sources, landing and Forges.
+
+When a Task fails, Tasks already running carry on to their end or their Gate and keep their work for resume. No new Tasks start, and the Run fails once nothing is running.
+
+### Fast path
+
+The Fast path builds an implicit one-Task Workflow from a web UI form. The User types a Brief, and every other field starts from the defaults and can be changed. It runs through the same code with no special case.
+
+### Example
+
+```yaml
+# .aim/workflows/feature.yaml
+version: 1
+inputs:
+  goal: { required: true, multiline: true }
+image: { dockerfile: .aim/Dockerfile }
+models: [claude:opus, codex:gpt-5.5]
+tasks:
+  plan:
+    brief: |
+      Plan this: {{ inputs.goal }}
+    handover: [plan.md]
+  build:
+    needs: [plan]
+    brief_file: briefs/build.md
+    models: [codex:gpt-5.5, claude:sonnet]
+    secrets: [NPM_TOKEN]
+    verification:
+      kind: commands
+      run: [make lint, make test]
+      retries: 2
+  docs:
+    needs: [plan]
+    brief: Update the user docs to match /aim/from/plan/plan.md.
+    review: false
+```
+
+Decided in [What does a Workflow file look like?](https://github.com/tnek213/aim/issues/16), with `handover` from [Where does Run state live, and how does a Run resume?](https://github.com/tnek213/aim/issues/17) and `secrets`, `network` and `limits` from [Sandbox security in release 1](https://github.com/tnek213/aim/issues/20).
+
 ## Sections to come
 
-1. Workflow files
-2. Runs: start, state, resume and the store
-3. Agents, Sessions and Turns
-4. Verification and retries
-5. Plans, Budgets and Meters
-6. Sandboxes and Sandbox security
-7. Hosts and Placement
-8. Gates, Threads and Quick answers
-9. Sources, landing and Forges
-10. Users, sign-in and secrets
-11. The web UI
-12. Stack and shipping
-13. Project practices
+1. Runs: start, state, resume and the store
+2. Agents, Sessions and Turns
+3. Verification and retries
+4. Plans, Budgets and Meters
+5. Sandboxes and Sandbox security
+6. Hosts and Placement
+7. Gates, Threads and Quick answers
+8. Sources, landing and Forges
+9. Users, sign-in and secrets
+10. The web UI
+11. Stack and shipping
+12. Project practices
