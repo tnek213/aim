@@ -526,8 +526,54 @@ The User stores named secrets in the web UI, and a Task asks for them by name wi
 
 Decided in [How do Plans, Runs and secrets belong to a User in release 1?](https://github.com/tnek213/aim/issues/35) and [Sandbox security in release 1](https://github.com/tnek213/aim/issues/20).
 
+## The web UI
+
+The web UI is aim's only interface in release 1 and works in a phone browser. Notifications show in the web UI only. Two views are designed in prototypes. The other pages are designed in the build, each with a quick prototype if needed, following their look.
+
+### Run overview
+
+The Run overview comes first, and the details after, since the User often switches context. The prototype is on the throwaway branch [`prototype/run-overview`](https://github.com/tnek213/aim/tree/prototype/run-overview/prototype/run-overview).
+
+- A header strip lists the User's Runs with how many Tasks need the User in each.
+- A Run header shows the Workflow, the Source, how the Run lands and a count of Tasks per state.
+- One row per Task in Workflow order. A lane graph on the left draws the dependencies, and an edge turns green once the needed Task is done.
+- Each row shows the Task's name, state and a one-line detail: Agent, Model and Turn, how long a Gate has waited, why it failed, or what it waits for (its needs, a Host slot or a Budget).
+- A time bar on the right shows when an Agent worked (solid) and how long the Task waited at a Gate (dashed), with a "now" line.
+- Filters on top: All, Needs you, Running, Waiting and Done, each with a count.
+- Clicking a row opens the Task.
+
+### Task pages and the mini map
+
+Every Task page has a side column that lists Before, This Task and After, two steps each way, with each Task's state, "+N earlier" or "+N later" when more lie beyond, and a link back to the Run overview. Siblings are not shown. At phone width the column is hidden, and the rail's Run button opens the same list as a sheet.
+
+After a decision at a Gate (Approve, Send back, Reject or an answer to a question) the User lands on the Run overview.
+
+### Review Gate view
+
+The prototype is on the throwaway branch [`prototype/review-gate-view`](https://github.com/tnek213/aim/tree/prototype/review-gate-view/prototype/review-gate).
+
+- Panels are icons on a rail down the left, which becomes a bottom bar at phone width.
+- A top bar holds the Task name, the "All changes / Since last revision" toggle, a stepper through open Threads ("Thread 1 of 6") and a Decide button.
+- Decide opens a drawer with Approve, Send back and Reject as cards that say what each leads to. Send back shows the note field and a preview of the exact hand-off message. Approve warns when Review Threads are still open. Reject asks for confirmation.
+- The diff is side by side by default on a big screen and unified at phone width. The User can switch at any time, and the choice is remembered.
+- The User starts a Thread by selecting one or more lines on either side, or on a file or directory. Threads show inline in the diff, and outdated ones at the top of their file with the original snippet.
+- Panels: the diff, rendered Markdown (with a toggle to source), Verification logs (earlier attempts folded) and the final message with the editable Change message. They come from one registry (id, title, icon, badge, render), and the layout only reads that list, so a new panel needs no layout change.
+
+### Pages designed in the build
+
+The behaviour behind these pages is decided in the sections above:
+
+- The Workflow list of a Source, with files that have errors and their errors.
+- The Run start form (Inputs and the approvals gathered up front) and the Fast path form.
+- The live Session view, with sending a message, stopping the Session and the silence alarm.
+- The question Gate.
+- The Host view: slots, load, Workspace disk use, availability and Tasks waiting for a Host.
+- Settings: Plans with their Budgets, Meters and Agent sign-in, Sources with their Forge tokens, and named secrets.
+- First start setup and sign-in.
+
+Decided in [What does the review Gate view look like?](https://github.com/tnek213/aim/issues/26) and [What does the Run overview and its Task mini map look like?](https://github.com/tnek213/aim/issues/33).
+
 ## Sections to come
 
-1. The web UI
-2. Stack and shipping
-3. Project practices
+1. Stack and shipping
+2. Project practices
