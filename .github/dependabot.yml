@@ -1,0 +1,20 @@
+# Weekly updates of the locked dependencies, so the lock file and the action SHAs do not go stale.
+# A version update waits 7 days after a release, as a compromised release is usually pulled within
+# days. The cooldown never delays a security update.
+version: 2
+updates:
+  # markdownlint-cli2, pinned to one version in its package.json
+  - package-ecosystem: npm
+    directory: /tools/markdownlint
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: github-actions
+    directory: /
+    cooldown:
+      default-days: 7
+    schedule:
+      interval: weekly

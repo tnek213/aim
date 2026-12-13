@@ -1,0 +1,29 @@
+// The Markdown style of every Markdown file of the repo, checked by markdownlint-cli2
+// (tools/markdownlint). The VS Code extension markdownlint (DavidAnson.vscode-markdownlint) reads
+// this file too and shows the same findings in the editor.
+{
+  "config": {
+    "default": true,
+    "MD003": { "style": "atx" },
+    "MD004": { "style": "dash" },
+    // a paragraph is one line, wrapped by the editor, so a change to it shows as one line in a diff
+    "MD013": false,
+    "MD024": { "siblings_only": true },
+    "MD029": { "style": "ordered" },
+    "MD046": { "style": "fenced" },
+    "MD048": { "style": "backtick" },
+    "MD049": { "style": "underscore" },
+    "MD050": { "style": "asterisk" }
+  },
+  "overrides": [
+    {
+      // Claude Code reads CLAUDE.md as instructions that import AGENTS.md
+      "filter": ["CLAUDE.md"],
+      "config": { "MD041": false },
+      "combine": "merge"
+    }
+  ],
+  "globs": ["**/*.md"],
+  "ignores": ["**/node_modules/**"],
+  "gitignore": true
+}
