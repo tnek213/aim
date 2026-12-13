@@ -1,0 +1,30 @@
+name: Docs improvement
+description: Report anything in the docs that is wrong, unclear or missing, or a typo.
+title: "Docs: "
+labels: ["documentation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never paste secrets, tokens, credentials or Agent logins into this issue.** Describe them instead, for example "a GitHub token with read access".
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: The page's file in the repo, such as docs/how-to/index.md. Leave it empty for the docs in general.
+    validations:
+      required: false
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: What should change
+      description: What is wrong, unclear or missing, and what it should say instead if you know.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: What you were trying to do when you noticed.
+    validations:
+      required: false

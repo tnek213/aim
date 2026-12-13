@@ -1,0 +1,68 @@
+name: Bug report
+description: Something in aim does not work as it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never paste secrets, tokens, credentials or Agent logins into this issue.** Describe them instead, for example "a GitHub token with read access".
+
+        aim is in early development and nobody promises a response time. A security issue does not belong here: see SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: Commit
+      description: The commit of aim you ran, as `git rev-parse --short HEAD` prints it.
+      placeholder: 2aa3725
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What you did
+      description: The steps, in order.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: input
+    id: host
+    attributes:
+      label: Host
+      description: The system aim runs on.
+      placeholder: Debian 13 on amd64
+    validations:
+      required: false
+  - type: input
+    id: agent
+    attributes:
+      label: Agent
+      description: The Agent and its CLI version, if the bug involves one.
+      placeholder: Claude Code 2.1.0
+    validations:
+      required: false
+  - type: input
+    id: browser
+    attributes:
+      label: Browser
+      placeholder: Firefox 130 on Linux
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Remove every secret first, such as tokens, passwords and private addresses.
+      render: text
+    validations:
+      required: false
