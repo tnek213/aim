@@ -1,8 +1,5 @@
 # aim documentation
 
-aim runs AI coding agents as a workflow of tasks across your plans and hosts,
-and stops at gates where you decide.
-
 aim is in early development and has no release yet. The docs grow with it.
 
 The pages follow the four kinds of <https://diataxis.fr>, each in its own

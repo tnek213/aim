@@ -33,26 +33,21 @@ and every pull request. A finding of either fails it:
 - markdownlint checks every Markdown file against `.markdownlint-cli2.jsonc`.
 - Semgrep CE scans the repo with the community rule packs that `ci.yml` names.
 
-Run markdownlint before every commit that touches a Markdown file:
-
-```sh
-npm ci --ignore-scripts --prefix tools/markdownlint
-tools/markdownlint/node_modules/.bin/markdownlint-cli2
-```
-
-Run Semgrep before a commit that touches code or a workflow, with the command
-of `ci.yml` and the image it pins. A check that cannot run locally is named in
-the pull request, and its CI result settles it.
+Run both before every commit, with the commands in the Checks section of
+`CONTRIBUTING.md`. Semgrep's secrets pack scans every file, Markdown too. A
+check that cannot run locally is named in the pull request. Its CI result
+settles it.
 
 ### What a change brings along
 
 - A change to what a user sees updates the page under `docs/` that covers it
   (tutorial, how-to, reference or explanation) in the same commit.
-- A new docs page gets its line in the `index.md` of its folder.
+- A new page in one of the four Diátaxis folders gets its line in the
+  `index.md` of its folder.
 - A new term or a changed meaning updates `GLOSSARY.md`, and a decision that
   shapes the code gets an ADR in `docs/adr/` (`docs/agents/domain.md`).
-- A change to the checks in `ci.yml` updates this section and the Checks
-  section of `CONTRIBUTING.md` in the same commit.
+- A change to the checks in `ci.yml` updates the Checks section of
+  `CONTRIBUTING.md` and the list above in the same commit.
 - A dependency changes only through its lock file, as a dev step whose changed
   lock file goes into the commit (`CONTRIBUTING.md`, Dependencies).
 
