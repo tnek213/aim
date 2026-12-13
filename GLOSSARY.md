@@ -115,8 +115,12 @@ Where a **Run**'s project files come from and where its work goes back to, such 
 _Avoid_: Repo (for the general idea), VCS, project
 
 **Change**:
-One recorded step of a **Task**'s work in its **Workspace**, with a message saying what it did.
+One recorded step of work with a message saying what it did, either a step of a **Task**'s work in its **Workspace** or a **Task**'s work as it lands in the **Source**.
 _Avoid_: Commit (for the general idea), revision
+
+**Land**:
+To move a **Run**'s finished work back into its **Source**, either by proposing it for the **User** to merge, such as a pull request, or by applying it directly once the **User** agrees.
+_Avoid_: Merge, deliver, ship
 
 **Forge**:
 The service that hosts a **Source** and its pull requests, for the kinds of **Source** that have one.
