@@ -2,8 +2,6 @@
 
 aim runs AI coding agents as a workflow of tasks across your plans and hosts, and stops at gates where you decide. This spec says what release 1 does, clearly enough to cut the build into small PRs. Capitalized terms, such as Workflow, Run and Gate, are defined in [`GLOSSARY.md`](../GLOSSARY.md). Decisions that are hard to reverse are in [`docs/adr/`](adr/). Each section links the ticket where it was decided.
 
-Sections arrive one PR at a time. Those not written yet are listed under [Sections to come](#sections-to-come).
-
 ## Principles
 
 These hold for every part of aim. When a later section seems to break one, the principle wins and the section is wrong.
@@ -573,7 +571,45 @@ The behaviour behind these pages is decided in the sections above:
 
 Decided in [What does the review Gate view look like?](https://github.com/tnek213/aim/issues/26) and [What does the Run overview and its Task mini map look like?](https://github.com/tnek213/aim/issues/33).
 
-## Sections to come
+## Stack and shipping
 
-1. Stack and shipping
-2. Project practices
+- **Backend:** Go (see [ADR 0003](adr/0003-go-backend.md)). HTTP from the standard library with its method and path routing, no web framework. Server-Sent Events push live updates to the browser, and plain HTTP POSTs carry steering, answers and stops. SQLite through a pure-Go driver, so the binary stays static.
+- **Web UI:** a React, TypeScript and Vite single-page app, built with npm and embedded in the Go binary with `go:embed`. A dev flag proxies to the Vite dev server instead. Node is needed at build time only. The component library is chosen in the web UI work.
+- **Types:** Go structs are the source of truth for API and event types, and the TypeScript types are generated from them (for example with tygo), checked in CI.
+- **Tooling:** golangci-lint (govet, staticcheck, gosec, and depguard to enforce adapter boundaries), `go test -race`, native Go fuzzing, and the Go toolchain pinned in `go.mod`. The frontend uses vitest, oxlint, knip and dependency-cruiser.
+- **Repo layout:** one repo with `backend/` and `frontend/` side by side, docs at the root, and a Makefile that local work and CI both call.
+- **Shipping:** signed native binaries for Linux amd64, Linux arm64 and macOS arm64, and no container image, since aim needs the container engine's socket and the `host` Sandbox kind changes the Host. macOS is built in CI but not tested there. `go install` from source does not work, since the frontend must be built first.
+- **Windows:** not in release 1. OS details (signals for interrupting a Turn, paths, symlinks and process control) stay behind the Host and Agent adapters to keep it open.
+
+Decided in [Which tech stack does aim use?](https://github.com/tnek213/aim/issues/13).
+
+## Project practices
+
+aim follows bwtidy's practices, each sorted by when it arrives. Day one means the first PRs, with or before the first code. Release 1 means the first public, installable release.
+
+### Day one
+
+- `AGENTS.md` with Checks, "What a change brings along" and writing rules, in bwtidy's style.
+- `CONTRIBUTING.md`, `SECURITY.md` (private vulnerability reporting) and `CODE_OF_CONDUCT.md`.
+- Issue and PR templates.
+- A CI workflow running tests and lint on every PR, plus markdownlint and Semgrep. CI is the first check before a human reviews.
+- dependabot as soon as a dependency file exists.
+- Docs laid out by Diátaxis (tutorial, how-to, reference and explanation) in `docs/`.
+
+### Release 1
+
+- The docs site built with zensical and published on GitHub Pages.
+- Security checks: a ZAP baseline scan of the web UI, Trivy scans of the filesystem, dependencies and config, signed releases with provenance, an OpenSSF Scorecard workflow, and OpenSSF Best Practices at "passing".
+- Native Go fuzzing of the Workflow file parser and the Agent event stream parsers.
+- `ACCESSIBILITY.md` in bwtidy's style, targeting WCAG 2.2 AA and stating honestly what has and has not been checked.
+- Pinned Agent CLI versions that aim is tested against, kept current by automation.
+
+### README badges
+
+Only for practices in place: CI from day one, and release, license, Scorecard and Best Practices from release 1. No container image badge, since aim ships no image.
+
+### Later
+
+- bwtidy's check that screenshots are current before a push.
+
+Decided in [Which bwtidy practices aim adopts, and when](https://github.com/tnek213/aim/issues/6), with tools from [Which tech stack does aim use?](https://github.com/tnek213/aim/issues/13).
