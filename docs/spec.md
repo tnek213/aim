@@ -382,11 +382,63 @@ aim registers the machine it runs on as the single `local` Host at first start, 
 
 Decided in [Generic traits of a Host and Placement](https://github.com/tnek213/aim/issues/11).
 
+## Gates, Threads and Quick answers
+
+### Kinds
+
+- A **review Gate** is set in the Workflow after a Task (`review`, on by default) and opens once that Task's Verification passes.
+- A **question Gate** opens when an Agent calls `ask_user`.
+
+When Verification runs out of retries the Task fails, and no Gate opens for that. Parallel Tasks open independent Gates. Every Gate waits until the User decides, and aim never decides on the User's behalf.
+
+### Extension points
+
+Each has one implementation in release 1:
+
+- **Position:** only after a Task. Before a Task comes later.
+- **Decision source:** only the User. A timer giving a default decision may come later.
+- **Panels** of the review Gate view: the diff, rendered Markdown, Verification logs and the final message, from one registry (see The web UI).
+
+### Decisions at a review Gate
+
+- **Approve:** the Task is done. Dependent Tasks start, or the Run lands after the last Gate. Approving with Review Threads still open is allowed after a warning, and they are recorded as left open.
+- **Send back:** with an optional note. The Agent gets a new Turn, Verification runs again, then the same Gate reopens. Send back only reaches the Task the Gate follows.
+- **Reject:** the Task's work is thrown away and the Run ends failed at this Task. Resuming starts the Task over from its base with a fresh Session. Abandoning a whole Run is a separate action.
+
+### Threads
+
+Every Thread has an Anchor: a range of lines on either side of the diff (so deleted lines can be commented on), a whole file or a directory. General remarks go in the send-back note.
+
+- **Review Thread:** opened by the User. The Agent replies through an aim MCP tool next to `ask_user`. Only the User resolves it.
+- **Explanation Thread:** opened by the Agent in any Turn to explain a choice it made. The User may reply, which makes the Thread open. Silence means accepted, and closing it without a reply gives no warning. It shows at the Task's next review Gate. If the Task has no review Gate, it is recorded as accepted in the Run history and listed in the PR description.
+
+aim maps each Anchor through the diff between revisions. If the lines only moved, the Thread follows them. If they changed, or the file or directory is gone, the Thread is marked outdated, keeps its original snippet and stays open.
+
+### The send-back hand-off
+
+A send-back sends one message to the Agent: the note plus every open Thread, with its kind, file, side, lines, snippet, conversation and outdated flag. An Explanation Thread the User replied to counts as open. The same Session resumes. If the Budget skips its Model, a new Session on the next Model gets the same message plus the Brief. The Agent must reply to every open Thread, and any it skipped are flagged at the Gate.
+
+### Question Gates
+
+One question per `ask_user` call. The Gate shows the question, its Quick answer if any, and the Session's most recent events. While it waits the Sandbox stops and the Host slot is freed. The answer resumes the same Session and is final once sent. The User can also stop the Task from the Gate, which works like Reject.
+
+### Quick answers
+
+- The Agent can attach a Quick answer to any message it posts in a Thread, and to `ask_user`, through an optional `options` field: `{ multiple: false|true, items: [{ id, label }] }`. `multiple: false` is pick one, `true` is a checklist.
+- The tool checks it: 2 to 10 items, unique ids, each label one line of plain text up to 80 characters. A bad one is refused with an error saying what to fix, so the Agent can correct it in the same Turn.
+- Under the Agent's message: pick-one items as toggle buttons, checklist items as checkboxes, then the free-text box and Reply (Answer at a question Gate). Picking alone never posts.
+- Free text is always allowed. The User sends a pick, a text or both. An empty checklist answer needs an explicit "None of these".
+- A Thread answer stays editable until the send-back or the Gate's decision, then it is frozen in the history.
+- Only the newest Agent message's Quick answer in a Thread is live. Older unanswered ones show greyed as superseded and are not sent back.
+- Any pick in an Explanation Thread is a reply, so the Thread counts as open. No item has a special meaning to aim.
+- The hand-off and the `ask_user` answer carry every item, marked chosen or not, then the free text. An unanswered Quick answer in a Review Thread goes back marked unanswered. One in an Explanation Thread is accepted by silence.
+
+Decided in [How does a Gate behave in release 1?](https://github.com/tnek213/aim/issues/15) and [How do quick answers and checklists work in Threads?](https://github.com/tnek213/aim/issues/32).
+
 ## Sections to come
 
-1. Gates, Threads and Quick answers
-2. Sources, landing and Forges
-3. Users, sign-in and secrets
-4. The web UI
-5. Stack and shipping
-6. Project practices
+1. Sources, landing and Forges
+2. Users, sign-in and secrets
+3. The web UI
+4. Stack and shipping
+5. Project practices
