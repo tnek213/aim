@@ -294,13 +294,99 @@ Release 1 reserves no quota, so parallel Tasks may push a Plan past its floor to
 
 Decided in [Generic traits of a Plan and its Budget](https://github.com/tnek213/aim/issues/9), with facts from [Reading quota and token cost per Plan](https://github.com/tnek213/aim/issues/4) and [Subscription terms for automated use](https://github.com/tnek213/aim/issues/5).
 
+## Sandboxes and Sandbox security
+
+### Lifetime and Workspace
+
+- One Sandbox per Task. All its Sessions, retries and its Verification share it, and parallel Tasks each get their own.
+- The Task's state lives in its Workspace on the Host and outlives every container: its working copy of the Source and the Agent's session folders. The running container is disposable. It stops whenever the Task waits, at a Gate or for a quota reset, and is recreated on resume with the Workspace attached again.
+- A Workspace is destroyed when its Run succeeds or the User abandons it. A failed Run keeps its Workspaces so it can resume. The web UI shows the disk they use.
+
+### The trait
+
+- A Sandbox kind is an in-process adapter with `prepare(Workspace, spec)`, `start()`, `exec(command, env, files)` returning a process with streams, `stop()` and `destroy(Workspace)`.
+- The spec maps Host paths into the Sandbox, read-write or read-only, and carries limits (CPU, memory, disk, wall time) and a network policy. Each kind decides how to map paths, and refuses a spec it cannot enforce.
+- Each kind declares capabilities: isolation (none, process or kernel), network control, resource limits and containers inside.
+- Sandbox off is a kind of its own, `host`, with no isolation and the same trait, so the rest of aim never special-cases it.
+- A Workflow never names a kind. aim matches a Task's required capabilities against the kinds its Host offers, and refuses the Run at start if none match.
+
+### Release 1 kind
+
+One container adapter that talks the Docker-compatible API, so it works with Docker and Podman. The docs recommend rootless Podman.
+
+### Image
+
+aim ships a base image with pinned Agent CLIs. A repo may name a Dockerfile `FROM` that base in its Workflow or `.aim/config.yaml`, which aim builds and caches. Otherwise the base image is used.
+
+A repo Dockerfile is untrusted repo code. aim builds it in the same container engine with no secrets or Plan credentials, the default network policy and the same limits, and checks that it is `FROM` aim's base image. When it is new or has changed since the last approved build, the Run start form shows it, or its diff, for the User to confirm.
+
+### Credentials and secrets
+
+- The output of the Agent's `prepare_credentials` reaches the Sandbox as env vars through `exec` and as mounts. Credentials are read-only, except Plan files the Agent refreshes itself, such as Codex's `auth.json`. Nothing is baked into an image.
+- A Task's named secrets reach the Session as env vars through `exec`. They are never written to the Workspace, an image or the Workflow, and are masked in transcripts and logs.
+- The Forge token never enters a Sandbox. aim pushes and opens the PR from its own side.
+
+### Network and limits
+
+- Full egress by default. A Task, or the repo config, can ask for an allowlist: the Agent's own API hosts plus the hosts it lists, enforced by an aim egress proxy. Security comes mainly from keeping secrets out of the Sandbox, not from blocking the network.
+- CPU and memory default to the Host's total divided by its slot count. There is no disk limit by default, since the engine can't enforce one on most filesystems.
+- A Turn is interrupted after 60 minutes.
+- Every limit can be overridden per Task.
+
+### Sandbox off
+
+The Session runs on the Host as aim's OS user, with the Workspace as its working directory. aim can't restrict it further, and the docs say plainly that what follows is a promise, not a boundary.
+
+- Before it runs, a planning Turn in a normal isolated Sandbox lists what the Task will do on the Host.
+- A Task with no `needs` gets its plan made at Run start, and the User approves it on the Run start form. A Task with `needs` gets its plan made once upstream is done, and the User approves it at a question Gate.
+- The approval lasts for one Run. A resume asks again only if something the approval covered has changed.
+- The approved plan goes into the Session's first message, and the Agent must use `ask_user` before doing anything outside it. aim records every command the Session runs, and the review Gate lists them against the plan.
+
+### Utility Sandboxes
+
+`read_quota` runs in one long-lived utility Sandbox per Plan, with the base image, the Plan's credentials and no Workspace. The Host needs no Agent CLIs, and the CLI version always matches the Sessions'. Agent sign-in runs there too.
+
+Decided in [Generic traits of a Sandbox](https://github.com/tnek213/aim/issues/10) and [Sandbox security in release 1](https://github.com/tnek213/aim/issues/20).
+
+## Hosts and Placement
+
+### The trait
+
+A Host is an in-process adapter that owns its Sandbox kinds and reports `sandbox_kinds()` with their capabilities, `capacity()`, `load()`, `cached()` and `available()`. It hides how aim reaches it. Release 1 has only the `local` kind, which talks to the local container engine. The remote transport is left for several Hosts.
+
+### Capacity
+
+A Host has a slot count: how many Sandboxes run on it at once. The default is half its CPUs, at least 1, and the User can change it in the web UI. Slots count only running Sandboxes, so a Task waiting at a Gate or for a quota reset holds none. Utility Sandboxes don't count.
+
+### Placement
+
+Placement takes a Task's required capabilities and the Hosts (their kinds, free slots, load and availability) and answers:
+
+- **Place** on a Host with a kind.
+- **Wait:** a Host matches but is full or unavailable. The web UI shows the Task as waiting for a Host, apart from waiting for a Budget.
+- **Refuse:** no Host has a matching kind. Checked at Run start, before any Session.
+
+If the container engine is down, the Host reports itself unavailable and Tasks wait. Ranking several Hosts comes later behind the same answer.
+
+### Pinning
+
+Once placed, a Task is pinned to its Host, because its Workspace lives there. Its Sessions, retries, Verification and every resume go back to that Host, and if the Host is unavailable the Task waits rather than moving.
+
+### Cache
+
+`cached()` reports built image digests and the Workspaces present. Release 1 uses it only to skip rebuilding an image.
+
+### Release 1 setup
+
+aim registers the machine it runs on as the single `local` Host at first start, with no setup step. The web UI shows its slots, load, Workspace disk use and availability, and lets an admin change the slot count.
+
+Decided in [Generic traits of a Host and Placement](https://github.com/tnek213/aim/issues/11).
+
 ## Sections to come
 
-1. Sandboxes and Sandbox security
-2. Hosts and Placement
-3. Gates, Threads and Quick answers
-4. Sources, landing and Forges
-5. Users, sign-in and secrets
-6. The web UI
-7. Stack and shipping
-8. Project practices
+1. Gates, Threads and Quick answers
+2. Sources, landing and Forges
+3. Users, sign-in and secrets
+4. The web UI
+5. Stack and shipping
+6. Project practices
