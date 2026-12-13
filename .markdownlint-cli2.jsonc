@@ -6,8 +6,9 @@
     "default": true,
     "MD003": { "style": "atx" },
     "MD004": { "style": "dash" },
-    // a paragraph is one line, wrapped by the editor, so a change to it shows as one line in a diff
-    "MD013": false,
+    // a code block, a table or a heading may be longer: it cannot wrap without changing what it
+    // shows. Text is wrapped by hand, as markdownlint --fix does not rewrap it
+    "MD013": { "line_length": 80, "code_blocks": false, "tables": false, "headings": false },
     "MD024": { "siblings_only": true },
     "MD029": { "style": "ordered" },
     "MD046": { "style": "fenced" },
