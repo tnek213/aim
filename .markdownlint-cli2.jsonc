@@ -1,0 +1,30 @@
+// The Markdown style of every Markdown file of the repo, checked by markdownlint-cli2
+// (tools/markdownlint). The VS Code extension markdownlint (DavidAnson.vscode-markdownlint) reads
+// this file too and shows the same findings in the editor.
+{
+  "config": {
+    "default": true,
+    "MD003": { "style": "atx" },
+    "MD004": { "style": "dash" },
+    // a code block, a table or a heading may be longer: it cannot wrap without changing what it
+    // shows. Text is wrapped by hand, as markdownlint --fix does not rewrap it
+    "MD013": { "line_length": 80, "code_blocks": false, "tables": false, "headings": false },
+    "MD024": { "siblings_only": true },
+    "MD029": { "style": "ordered" },
+    "MD046": { "style": "fenced" },
+    "MD048": { "style": "backtick" },
+    "MD049": { "style": "underscore" },
+    "MD050": { "style": "asterisk" }
+  },
+  "overrides": [
+    {
+      // Claude Code reads CLAUDE.md as instructions that import AGENTS.md
+      "filter": ["CLAUDE.md"],
+      "config": { "MD041": false },
+      "combine": "merge"
+    }
+  ],
+  "globs": ["**/*.md"],
+  "ignores": ["**/node_modules/**"],
+  "gitignore": true
+}
