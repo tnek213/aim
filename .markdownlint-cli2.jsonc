@@ -18,8 +18,9 @@
   },
   "overrides": [
     {
-      // Claude Code reads CLAUDE.md as instructions that import AGENTS.md
-      "filter": ["CLAUDE.md"],
+      // GitHub puts the pull request template into the description of a pull request, under its
+      // title, and Claude Code reads CLAUDE.md as instructions that import AGENTS.md
+      "filter": [".github/pull_request_template.md", "CLAUDE.md"],
       "config": { "MD041": false },
       "combine": "merge"
     }
