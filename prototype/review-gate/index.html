@@ -1,0 +1,858 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTOTYPE review Gate view</title>
+<!--
+  PROTOTYPE, throwaway. Answers "what does the review Gate view look like?" (tnek213/aim#26).
+  Three structurally different variants on one page, switched with ?variant=A|B|C and the
+  floating bar (or the left and right arrow keys). The same panel registry feeds all three.
+  Tick "plugin panel" in the bar to see a new panel (Outputs) slot in.
+  Open this file directly in a browser. It loads React, Babel and marked from a CDN.
+-->
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --ink: #1d2330; --muted: #6a7385; --line: #e2e5eb;
+    --add: #e6f6ea; --add-ink: #1d7a3a; --del: #fdecec; --del-ink: #b42323;
+    --accent: #3559e0; --warn: #b26a00; --warn-bg: #fff4e0; --expl: #7046c8; --expl-bg: #f3eefc;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --switcher-h: 56px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, sans-serif; color: var(--ink); background: var(--bg); }
+  button { font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--card); border-radius: 6px; padding: 5px 10px; color: var(--ink); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button.approve { background: #1f8a46; color: #fff; border-color: #1f8a46; }
+  button.sendback { background: #fff; color: var(--warn); border-color: var(--warn); }
+  button.reject { background: #fff; color: var(--del-ink); border-color: var(--del-ink); }
+  button.link { border: none; background: none; color: var(--accent); padding: 0 4px; }
+  textarea { font: inherit; width: 100%; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; min-height: 56px; }
+  code, pre { font-family: var(--mono); font-size: 12.5px; }
+  pre { white-space: pre-wrap; margin: 0; }
+  .muted { color: var(--muted); }
+  .pill { display: inline-block; border-radius: 99px; padding: 1px 8px; font-size: 12px; background: #eef0f4; color: var(--muted); white-space: nowrap; }
+  .pill.ok { background: var(--add); color: var(--add-ink); }
+  .pill.bad { background: var(--del); color: var(--del-ink); }
+  .pill.warn { background: var(--warn-bg); color: var(--warn); }
+  .pill.expl { background: var(--expl-bg); color: var(--expl); }
+  .pill.rev { background: #e8edff; color: var(--accent); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+  .md { line-height: 1.55; }
+  .md table { border-collapse: collapse; }
+  .md td, .md th { border: 1px solid var(--line); padding: 3px 8px; }
+  .md code { background: #f0f2f5; padding: 0 3px; border-radius: 3px; }
+
+  /* Diff */
+  .diff-file { margin-bottom: 14px; overflow: hidden; }
+  .diff-file-head { display: flex; gap: 8px; align-items: center; padding: 7px 10px; border-bottom: 1px solid var(--line); background: #fafbfc; flex-wrap: wrap; }
+  .diff-file-head .path { font-family: var(--mono); font-size: 12.5px; font-weight: 600; word-break: break-all; }
+  .diff-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12.5px; table-layout: fixed; }
+  .diff-table td { tab-size: 4; padding: 0 6px; vertical-align: top; white-space: pre-wrap; word-break: break-word; }
+  .diff-table td.num { width: 44px; text-align: right; color: #9aa2b1; user-select: none; cursor: pointer; }
+  .diff-table td.num:hover { color: var(--accent); background: #eef2ff; }
+  .diff-table tr.add td.code, .diff-table tr.add td.num.n { background: var(--add); }
+  .diff-table tr.del td.code, .diff-table tr.del td.num.o { background: var(--del); }
+  .diff-table td.sign { width: 14px; color: var(--muted); user-select: none; }
+  .diff-table tr.thread-row td { padding: 6px 8px; background: #f8f9fb; white-space: normal; font-family: system-ui, sans-serif; font-size: 13.5px; }
+  .split td.code { width: calc(50% - 44px); }
+  .split td.code.empty { background: #f4f5f7; }
+  .split td.code.del { background: var(--del); }
+  .split td.code.add { background: var(--add); }
+
+  /* Threads */
+  .thread { border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 6px; background: #fff; margin: 4px 0; max-width: 720px; }
+  .thread.explanation { border-left-color: var(--expl); }
+  .thread.resolved { opacity: .6; }
+  .thread-head { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 6px 8px; border-bottom: 1px solid var(--line); font-size: 12.5px; }
+  .thread-msgs { padding: 6px 8px; display: grid; gap: 6px; }
+  .msg .who { font-weight: 600; font-size: 12px; }
+  .msg .who.agent { color: var(--expl); }
+  .thread-snippet { margin: 6px 8px 0; padding: 4px 6px; background: var(--warn-bg); border-radius: 4px; }
+  .thread-foot { display: flex; gap: 6px; padding: 6px 8px; border-top: 1px solid var(--line); flex-wrap: wrap; align-items: flex-start; }
+  .thread-foot textarea { min-height: 34px; flex: 1 1 200px; }
+
+  /* Modal */
+  .modal-back { position: fixed; inset: 0; background: rgba(20, 24, 35, .45); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+  .modal { background: #fff; border-radius: 10px; max-width: 560px; width: 100%; max-height: 85vh; overflow: auto; padding: 16px; display: grid; gap: 10px; }
+  .modal h3 { margin: 0; }
+  .handoff { background: #f4f5f7; border-radius: 6px; padding: 8px; max-height: 220px; overflow: auto; font-size: 12px; }
+
+  /* Decided banner */
+  .decided { position: fixed; top: 0; left: 0; right: 0; z-index: 40; padding: 10px 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; color: #fff; }
+  .decided.approve { background: #1f8a46; } .decided.sendback { background: var(--warn); } .decided.reject { background: var(--del-ink); }
+
+  /* Switcher (prototype only, not part of the design) */
+  .switcher { position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 100; background: #111; color: #fff; border-radius: 99px; padding: 6px 10px; display: flex; gap: 8px; align-items: center; box-shadow: 0 6px 24px rgba(0,0,0,.35); font-size: 13px; white-space: nowrap; }
+  .switcher button { background: #333; color: #fff; border: none; border-radius: 99px; padding: 4px 10px; }
+  .switcher label { display: flex; gap: 4px; align-items: center; }
+  @media (max-width: 600px) { .switcher .vname { display: none; } }
+  .state-drawer { position: fixed; bottom: 60px; left: 50%; transform: translateX(-50%); z-index: 100; background: #111; color: #d7f7d7; border-radius: 10px; padding: 10px; width: min(560px, 94vw); max-height: 50vh; overflow: auto; font-size: 11.5px; }
+
+  /* ---------- Variant A: tabs and file tree ---------- */
+  .A-head { background: #fff; border-bottom: 1px solid var(--line); padding: 10px 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .A-head h1 { font-size: 16px; margin: 0; }
+  .A-tabs { display: flex; gap: 2px; background: #fff; border-bottom: 1px solid var(--line); padding: 0 12px; overflow-x: auto; }
+  .A-tabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 9px 12px; background: none; white-space: nowrap; }
+  .A-tabs button.on { border-bottom-color: var(--accent); font-weight: 600; }
+  .A-body { display: grid; grid-template-columns: 250px 1fr; gap: 14px; padding: 14px 16px calc(var(--switcher-h) + 70px); }
+  .A-body.wide { grid-template-columns: 1fr; }
+  .A-tree { position: sticky; top: 10px; align-self: start; padding: 8px; font-size: 13px; }
+  .A-tree .dir { font-weight: 600; margin-top: 6px; display: flex; justify-content: space-between; align-items: center; }
+  .A-tree .file { padding: 2px 0 2px 14px; font-family: var(--mono); font-size: 12px; cursor: pointer; display: flex; justify-content: space-between; gap: 4px; }
+  .A-tree .file:hover { color: var(--accent); }
+  .A-jump { display: none; }
+  .A-bar { position: fixed; left: 0; right: 0; bottom: var(--switcher-h); background: #fff; border-top: 1px solid var(--line); padding: 8px 16px; display: flex; gap: 8px; align-items: center; z-index: 20; flex-wrap: wrap; }
+  .A-bar .spacer { flex: 1; }
+  @media (max-width: 760px) {
+    .A-body { grid-template-columns: 1fr; padding: 10px 8px calc(var(--switcher-h) + 110px); }
+    .A-tree { display: none; }
+    .A-jump { display: block; margin-bottom: 8px; width: 100%; padding: 6px; }
+    .A-bar .spacer { flex-basis: 100%; height: 0; }
+    .A-bar button { flex: 1; }
+  }
+
+  /* ---------- Variant B: inbox with decision sidebar ---------- */
+  .B { display: grid; grid-template-columns: 1fr 340px; gap: 16px; padding: 16px 16px calc(var(--switcher-h) + 24px); max-width: 1280px; margin: 0 auto; }
+  .B section { margin-bottom: 16px; }
+  .B h2 { font-size: 15px; margin: 0 0 8px; display: flex; gap: 8px; align-items: center; }
+  .B-summary { padding: 14px; display: grid; gap: 8px; }
+  .B-summary h1 { font-size: 18px; margin: 0; }
+  .B-item { display: grid; grid-template-columns: 28px 1fr; gap: 8px; }
+  .B-item .mark { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; background: #eef0f4; }
+  .B details.card { padding: 0; margin-bottom: 10px; }
+  .B details.card > summary { padding: 10px 12px; cursor: pointer; font-weight: 600; display: flex; gap: 8px; align-items: center; }
+  .B details.card > div { padding: 0 12px 12px; }
+  .B-side { position: sticky; top: 16px; align-self: start; padding: 14px; display: grid; gap: 10px; }
+  .B-check { display: grid; gap: 4px; font-size: 13px; }
+  .B-check div { display: flex; gap: 6px; }
+  .B-side .buttons { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .B-sheet-toggle { display: none; }
+  @media (max-width: 860px) {
+    .B { grid-template-columns: 1fr; padding: 10px 8px calc(var(--switcher-h) + 70px); }
+    .B-side { position: fixed; left: 0; right: 0; bottom: var(--switcher-h); top: auto; border-radius: 12px 12px 0 0; z-index: 20; max-height: 70vh; overflow: auto; box-shadow: 0 -4px 20px rgba(0,0,0,.12); }
+    .B-side.collapsed > :not(.B-sheet-toggle) { display: none; }
+    .B-sheet-toggle { display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+  }
+
+  /* ---------- Variant C: rail, split diff, decide drawer ---------- */
+  .C { display: grid; grid-template-columns: 64px 1fr; min-height: 100vh; }
+  .C-rail { background: #1d2330; display: flex; flex-direction: column; gap: 4px; padding: 8px 6px; position: sticky; top: 0; height: 100vh; }
+  .C-rail button { background: none; border: none; color: #aab3c5; padding: 8px 2px; border-radius: 8px; font-size: 11px; display: grid; gap: 2px; justify-items: center; position: relative; }
+  .C-rail button .ic { font-size: 18px; }
+  .C-rail button.on { background: #323b4f; color: #fff; }
+  .C-rail .badge { position: absolute; top: 3px; right: 6px; background: var(--warn); color: #fff; border-radius: 99px; font-size: 10px; padding: 0 5px; }
+  .C-main { min-width: 0; padding-bottom: calc(var(--switcher-h) + 20px); }
+  .C-top { position: sticky; top: 0; z-index: 10; background: #fff; border-bottom: 1px solid var(--line); padding: 8px 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .C-top h1 { font-size: 15px; margin: 0; }
+  .C-top .spacer { flex: 1; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .seg button { border: none; border-radius: 0; padding: 4px 10px; }
+  .seg button.on { background: var(--accent); color: #fff; }
+  .C-content { padding: 14px; }
+  .C-drawer-back { position: fixed; inset: 0; background: rgba(20,24,35,.35); z-index: 45; }
+  .C-drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 100vw); background: #fff; z-index: 46; padding: 16px 16px calc(var(--switcher-h) + 16px); overflow: auto; display: grid; gap: 10px; align-content: start; box-shadow: -6px 0 24px rgba(0,0,0,.15); }
+  .C-choice { text-align: left; padding: 12px; display: grid; gap: 4px; border-width: 2px; }
+  .C-choice.on { border-color: var(--accent); background: #f3f6ff; }
+  .C-choice b { font-size: 15px; }
+  .C-unified { display: none; }
+  @media (max-width: 760px) {
+    .C { grid-template-columns: 1fr; }
+    .C-rail { position: fixed; bottom: var(--switcher-h); top: auto; left: 0; right: 0; height: auto; flex-direction: row; justify-content: space-around; z-index: 20; padding: 4px; }
+    .C-main { padding-bottom: calc(var(--switcher-h) + 80px); }
+    .C-content { padding: 8px; }
+    .C-split { display: none; }
+    .C-unified { display: block; }
+  }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.development.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.24.7/babel.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="data.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-presets="react">
+const { useState, useReducer, useEffect, useRef } = React;
+
+/* =====================================================================
+   Panel registry. Every variant reads the same list and lays it out its
+   own way. A panel is { id, title, icon, badge(ctx), render(ctx) }.
+   ctx carries the Gate, its state, dispatch and layout hints such as
+   diffStyle, so one panel can render as unified or split.
+   ===================================================================== */
+const PANELS = [];
+function registerPanel(p) { PANELS.push(p); }
+
+/* ---------- Gate state ---------- */
+function initState() {
+  return { threads: structuredClone(INITIAL_THREADS), decision: null, sinceLast: false, mdSource: {}, composer: null };
+}
+function reducer(s, a) {
+  const upd = (id, f) => ({ ...s, threads: s.threads.map((t) => (t.id === id ? f(t) : t)) });
+  switch (a.type) {
+    case "reply": return upd(a.id, (t) => ({ ...t, messages: [...t.messages, { who: "user", rev: GATE.revision, text: a.text }] }));
+    case "resolve": return upd(a.id, (t) => ({ ...t, resolved: true }));
+    case "reopen": return upd(a.id, (t) => ({ ...t, resolved: false }));
+    case "add": return { ...s, composer: null, threads: [...s.threads, { id: ++threadSeq, kind: "review", resolved: false, outdated: false, agentSkipped: false, ...a.thread, messages: [{ who: "user", rev: GATE.revision, text: a.text }] }] };
+    case "composer": return { ...s, composer: a.composer };
+    case "sinceLast": return { ...s, sinceLast: a.value, composer: null };
+    case "mdSource": return { ...s, mdSource: { ...s.mdSource, [a.path]: !s.mdSource[a.path] } };
+    case "decide": return { ...s, decision: { kind: a.kind, note: a.note || "", leftOpen: openReview(s.threads).map((t) => t.id), accepted: s.threads.filter((t) => t.kind === "explanation" && !isOpen(t)).map((t) => t.id) } };
+    case "reset": return initState();
+    default: return s;
+  }
+}
+
+/* ---------- Thread rules from "How does a Gate behave in release 1?" ---------- */
+const lastWho = (t) => t.messages[t.messages.length - 1].who;
+function isOpen(t) {
+  if (t.resolved) return false;
+  if (t.kind === "review") return true;
+  // An Explanation Thread counts as open only once the User has replied to it.
+  return lastWho(t) === "user";
+}
+const openReview = (ts) => ts.filter((t) => t.kind === "review" && !t.resolved);
+const openAll = (ts) => ts.filter(isOpen);
+const explUnanswered = (ts) => ts.filter((t) => t.kind === "explanation" && !t.resolved && lastWho(t) === "agent");
+function anchorLabel(a) {
+  if (a.type === "dir") return `${a.path} (directory)`;
+  if (a.type === "file") return `${a.path} (file)`;
+  const r = a.start === a.end ? `${a.start}` : `${a.start}-${a.end}`;
+  return `${a.path} ${a.side === "old" ? "old" : "new"} L${r}`;
+}
+function handoffText(threads, note) {
+  const open = openAll(threads);
+  let out = `Send-back for Task "${GATE.task.name}", revision ${GATE.revision}.\n\n`;
+  out += `Note: ${note || "(none)"}\n\n`;
+  out += `Open Threads (${open.length}). Reply to every one.\n`;
+  open.forEach((t, i) => {
+    out += `\n${i + 1}. [${t.kind}] ${anchorLabel(t.anchor)}${t.outdated ? " OUTDATED" : ""}\n`;
+    if (t.snippet) out += `   snippet: ${t.snippet.split("\n")[0]}\n`;
+    t.messages.forEach((m) => (out += `   ${m.who}: ${m.text}\n`));
+  });
+  return out;
+}
+
+/* ---------- Shared small components ---------- */
+function Md({ text }) { return <div className="md" dangerouslySetInnerHTML={{ __html: marked.parse(text) }} />; }
+
+function ThreadCard({ t, dispatch }) {
+  const [draft, setDraft] = useState("");
+  const send = () => { if (draft.trim()) { dispatch({ type: "reply", id: t.id, text: draft.trim() }); setDraft(""); } };
+  return (
+    <div className={`thread ${t.kind} ${t.resolved ? "resolved" : ""}`} id={`thread-${t.id}`}>
+      <div className="thread-head">
+        {t.kind === "review" ? <span className="pill rev">Review</span> : <span className="pill expl">Explanation</span>}
+        <code>{anchorLabel(t.anchor)}</code>
+        {t.outdated && <span className="pill warn">outdated</span>}
+        {t.agentSkipped && lastWho(t) === "user" && <span className="pill bad">Agent did not reply</span>}
+        {t.newThisRevision && <span className="pill">new in rev {GATE.revision}</span>}
+        {t.resolved && <span className="pill ok">{t.kind === "review" ? "resolved" : "closed"}</span>}
+        {!t.resolved && t.kind === "explanation" && lastWho(t) === "agent" && <span className="pill">accepted if unanswered</span>}
+      </div>
+      {t.outdated && t.snippet && <pre className="thread-snippet">{t.snippet}</pre>}
+      <div className="thread-msgs">
+        {t.messages.map((m, i) => (
+          <div className="msg" key={i}>
+            <span className={`who ${m.who}`}>{m.who === "agent" ? GATE.task.agent : "You"}</span>{" "}
+            <span className="muted" style={{ fontSize: 11 }}>rev {m.rev}</span>
+            <div><Md text={m.text} /></div>
+          </div>
+        ))}
+      </div>
+      {!t.resolved ? (
+        <div className="thread-foot">
+          <textarea placeholder={t.kind === "explanation" ? "Reply with a follow-up or other directions" : "Reply"} value={draft} onChange={(e) => setDraft(e.target.value)} />
+          <button onClick={send} disabled={!draft.trim()}>Reply</button>
+          <button onClick={() => dispatch({ type: "resolve", id: t.id })}>{t.kind === "review" ? "Resolve" : "Close"}</button>
+        </div>
+      ) : (
+        <div className="thread-foot"><button className="link" onClick={() => dispatch({ type: "reopen", id: t.id })}>Reopen</button></div>
+      )}
+    </div>
+  );
+}
+
+function Composer({ label, onSubmit, onCancel }) {
+  const [text, setText] = useState("");
+  return (
+    <div className="thread" style={{ borderLeftColor: "#9aa2b1" }}>
+      <div className="thread-head"><span className="pill rev">New Review Thread</span><code>{label}</code></div>
+      <div className="thread-foot">
+        <textarea autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="What should the Agent look at?" />
+        <button className="primary" disabled={!text.trim()} onClick={() => onSubmit(text.trim())}>Start Thread</button>
+        <button onClick={onCancel}>Cancel</button>
+      </div>
+    </div>
+  );
+}
+
+const threadsFor = (ctx, path, type) => ctx.state.threads.filter((t) => t.anchor.path === path && t.anchor.type === type);
+const lineThreads = (ctx, path) => ctx.state.threads.filter((t) => t.anchor.type === "lines" && t.anchor.path === path && !t.outdated && !(ctx.state.sinceLast && t.anchor.side === "old"));
+
+function FileHeadThreads({ ctx, f }) {
+  const c = ctx.state.composer;
+  const outdated = ctx.state.threads.filter((t) => t.anchor.path === f.path && t.outdated);
+  const fileTs = threadsFor(ctx, f.path, "file");
+  if (!outdated.length && !fileTs.length && !(c && c.type === "file" && c.path === f.path)) return null;
+  return (
+    <div style={{ padding: "6px 10px", borderBottom: "1px solid var(--line)", background: "#f8f9fb" }}>
+      {fileTs.map((t) => <ThreadCard key={t.id} t={t} dispatch={ctx.dispatch} />)}
+      {outdated.map((t) => <ThreadCard key={t.id} t={t} dispatch={ctx.dispatch} />)}
+      {c && c.type === "file" && c.path === f.path && (
+        <Composer label={`${f.path} (file)`} onCancel={() => ctx.dispatch({ type: "composer", composer: null })}
+          onSubmit={(text) => ctx.dispatch({ type: "add", text, thread: { anchor: { type: "file", path: f.path }, snippet: null } })} />
+      )}
+    </div>
+  );
+}
+
+function FileHead({ ctx, f }) {
+  return (
+    <div className="diff-file-head">
+      <span className="path">{f.path}</span>
+      <span className="pill">{f.status}</span>
+      <span style={{ color: "var(--add-ink)" }}>+{f.add}</span><span style={{ color: "var(--del-ink)" }}>-{f.del}</span>
+      <span style={{ flex: 1 }} />
+      <button className="link" onClick={() => ctx.dispatch({ type: "composer", composer: { type: "file", path: f.path } })}>Comment on file</button>
+    </div>
+  );
+}
+
+function lineComposer(ctx, f, side, line, text) {
+  const c = ctx.state.composer;
+  if (!(c && c.type === "lines" && c.path === f.path && c.side === side && c.line === line)) return null;
+  return (
+    <Composer label={`${f.path} ${side} L${line}`} onCancel={() => ctx.dispatch({ type: "composer", composer: null })}
+      onSubmit={(t) => ctx.dispatch({ type: "add", text: t, thread: { anchor: { type: "lines", path: f.path, side, start: line, end: line }, snippet: text } })} />
+  );
+}
+const openComposer = (ctx, f, side, line) => ctx.dispatch({ type: "composer", composer: { type: "lines", path: f.path, side, line } });
+
+function UnifiedFile({ ctx, f }) {
+  const lts = lineThreads(ctx, f.path);
+  const rows = [];
+  f.hunks.forEach((h, hi) => {
+    rows.push(<tr key={`h${hi}`}><td className="num" /><td className="num" /><td className="sign" /><td className="code muted">@@ -{h.oldStart} +{h.newStart} @@</td></tr>);
+    h.lines.forEach((l, li) => {
+      rows.push(
+        <tr key={`${hi}-${li}`} className={l.type}>
+          <td className="num o" title="Comment on the old side" onClick={() => l.old && openComposer(ctx, f, "old", l.old)}>{l.old ?? ""}</td>
+          <td className="num n" title="Comment on the new side" onClick={() => l.new && openComposer(ctx, f, "new", l.new)}>{l.new ?? ""}</td>
+          <td className="sign">{l.type === "add" ? "+" : l.type === "del" ? "-" : " "}</td>
+          <td className="code">{l.text}</td>
+        </tr>
+      );
+      const here = lts.filter((t) => (t.anchor.side === "old" ? l.type !== "add" && t.anchor.end === l.old : l.type !== "del" && t.anchor.end === l.new));
+      const comp = [l.old && lineComposer(ctx, f, "old", l.old, l.text), l.new && lineComposer(ctx, f, "new", l.new, l.text)].filter(Boolean);
+      if (here.length || comp.length) {
+        rows.push(<tr key={`${hi}-${li}-t`} className="thread-row"><td colSpan={4}>{here.map((t) => <ThreadCard key={t.id} t={t} dispatch={ctx.dispatch} />)}{comp}</td></tr>);
+      }
+    });
+  });
+  return (
+    <div className="card diff-file" id={`file-${f.path}`}>
+      <FileHead ctx={ctx} f={f} />
+      <FileHeadThreads ctx={ctx} f={f} />
+      <table className="diff-table"><tbody>{rows}</tbody></table>
+    </div>
+  );
+}
+
+// Pairs deletions with additions so old and new sit side by side.
+function splitRows(h) {
+  const out = [];
+  let dels = [], adds = [];
+  const flush = () => {
+    const n = Math.max(dels.length, adds.length);
+    for (let i = 0; i < n; i++) out.push({ o: dels[i] || null, n: adds[i] || null });
+    dels = []; adds = [];
+  };
+  h.lines.forEach((l) => {
+    if (l.type === "del") dels.push(l);
+    else if (l.type === "add") adds.push(l);
+    else { flush(); out.push({ o: l, n: l }); }
+  });
+  flush();
+  return out;
+}
+
+function SplitFile({ ctx, f }) {
+  const lts = lineThreads(ctx, f.path);
+  const rows = [];
+  f.hunks.forEach((h, hi) => {
+    splitRows(h).forEach((r, ri) => {
+      const oc = r.o && r.o.type !== "add" ? r.o : null;
+      const nc = r.n && r.n.type !== "del" ? r.n : null;
+      rows.push(
+        <tr key={`${hi}-${ri}`}>
+          <td className="num" onClick={() => oc && openComposer(ctx, f, "old", oc.old)}>{oc ? oc.old : ""}</td>
+          <td className={`code ${!oc ? "empty" : oc.type === "del" ? "del" : ""}`}>{oc ? oc.text : ""}</td>
+          <td className="num" onClick={() => nc && openComposer(ctx, f, "new", nc.new)}>{nc ? nc.new : ""}</td>
+          <td className={`code ${!nc ? "empty" : nc.type === "add" ? "add" : ""}`}>{nc ? nc.text : ""}</td>
+        </tr>
+      );
+      const left = lts.filter((t) => t.anchor.side === "old" && oc && t.anchor.end === oc.old);
+      const right = lts.filter((t) => t.anchor.side === "new" && nc && t.anchor.end === nc.new);
+      const lc = oc && lineComposer(ctx, f, "old", oc.old, oc.text);
+      const rc = nc && lineComposer(ctx, f, "new", nc.new, nc.text);
+      if (left.length || right.length || lc || rc) {
+        rows.push(
+          <tr key={`${hi}-${ri}-t`} className="thread-row">
+            <td colSpan={2}>{left.map((t) => <ThreadCard key={t.id} t={t} dispatch={ctx.dispatch} />)}{lc}</td>
+            <td colSpan={2}>{right.map((t) => <ThreadCard key={t.id} t={t} dispatch={ctx.dispatch} />)}{rc}</td>
+          </tr>
+        );
+      }
+    });
+  });
+  return (
+    <div className="card diff-file" id={`file-${f.path}`}>
+      <FileHead ctx={ctx} f={f} />
+      <FileHeadThreads ctx={ctx} f={f} />
+      <table className="diff-table split"><tbody>{rows}</tbody></table>
+    </div>
+  );
+}
+
+function DirThreads({ ctx }) {
+  const ts = ctx.state.threads.filter((t) => t.anchor.type === "dir");
+  const c = ctx.state.composer;
+  if (!ts.length && !(c && c.type === "dir")) return null;
+  return (
+    <div style={{ marginBottom: 12 }}>
+      <div className="muted" style={{ fontSize: 12, marginBottom: 4 }}>Directory Threads</div>
+      {ts.map((t) => <ThreadCard key={t.id} t={t} dispatch={ctx.dispatch} />)}
+      {c && c.type === "dir" && (
+        <Composer label={`${c.path} (directory)`} onCancel={() => ctx.dispatch({ type: "composer", composer: null })}
+          onSubmit={(text) => ctx.dispatch({ type: "add", text, thread: { anchor: { type: "dir", path: c.path }, snippet: null } })} />
+      )}
+    </div>
+  );
+}
+
+function SinceLastToggle({ ctx }) {
+  return (
+    <div className="seg">
+      <button className={!ctx.state.sinceLast ? "on" : ""} onClick={() => ctx.dispatch({ type: "sinceLast", value: false })}>All changes</button>
+      <button className={ctx.state.sinceLast ? "on" : ""} onClick={() => ctx.dispatch({ type: "sinceLast", value: true })}>Since rev {GATE.revision - 1}</button>
+    </div>
+  );
+}
+const diffFiles = (ctx) => (ctx.state.sinceLast ? GATE.interdiff : GATE.files);
+
+/* ---------- Built-in panels ---------- */
+registerPanel({
+  id: "diff", title: "Diff", icon: "±",
+  badge: (ctx) => `${GATE.files.length}`,
+  render: (ctx) => (
+    <div>
+      {!ctx.hideDiffToolbar && <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 10, flexWrap: "wrap" }}>
+        <SinceLastToggle ctx={ctx} />
+        <span className="muted" style={{ fontSize: 12 }}>Click a line number on either side to start a Review Thread.</span>
+      </div>}
+      <DirThreads ctx={ctx} />
+      {diffFiles(ctx).map((f) => {
+        if (ctx.diffStyle === "split") {
+          return (
+            <div key={f.path}>
+              <div className="C-split"><SplitFile ctx={ctx} f={f} /></div>
+              <div className="C-unified"><UnifiedFile ctx={ctx} f={f} /></div>
+            </div>
+          );
+        }
+        return <UnifiedFile key={f.path} ctx={ctx} f={f} />;
+      })}
+    </div>
+  ),
+});
+
+registerPanel({
+  id: "markdown", title: "Markdown", icon: "¶",
+  badge: () => `${GATE.files.filter((f) => f.markdown).length}`,
+  render: (ctx) => GATE.files.filter((f) => f.markdown).map((f) => (
+    <div key={f.path} className="card diff-file">
+      <div className="diff-file-head">
+        <span className="path">{f.path}</span><span style={{ flex: 1 }} />
+        <button onClick={() => ctx.dispatch({ type: "mdSource", path: f.path })}>{ctx.state.mdSource[f.path] ? "Rendered" : "Source"}</button>
+      </div>
+      <FileHeadThreads ctx={ctx} f={f} />
+      <div style={{ padding: "4px 14px 10px" }}>
+        {ctx.state.mdSource[f.path] ? <pre style={{ paddingTop: 10 }}>{f.markdown}</pre> : <Md text={f.markdown} />}
+      </div>
+    </div>
+  )),
+});
+
+registerPanel({
+  id: "verification", title: "Verification", icon: "✓",
+  badge: () => {
+    const cur = GATE.verification.attempts.filter((a) => a.revision === GATE.revision);
+    return `${cur.length} tries`;
+  },
+  render: () => {
+    const all = GATE.verification.attempts;
+    const latest = all[all.length - 1];
+    const earlier = all.slice(0, -1).reverse();
+    return (
+      <div style={{ display: "grid", gap: 8 }}>
+        <div className="muted">Commands: {GATE.verification.commands.map((c) => <code key={c} style={{ marginRight: 8 }}>{c}</code>)}</div>
+        <div className="card" style={{ padding: 10 }}>
+          <div style={{ marginBottom: 6 }}><span className={`pill ${latest.ok ? "ok" : "bad"}`}>{latest.ok ? "passed" : "failed"}</span> rev {latest.revision}, attempt {latest.n} at {latest.at}</div>
+          <pre style={{ background: "#14171f", color: "#d8dee9", padding: 10, borderRadius: 6 }}>{latest.log}</pre>
+        </div>
+        {earlier.map((a, i) => (
+          <details key={i} className="card" style={{ padding: "8px 10px" }}>
+            <summary><span className={`pill ${a.ok ? "ok" : "bad"}`}>{a.ok ? "passed" : "failed"}</span> rev {a.revision}, attempt {a.n} at {a.at}</summary>
+            <pre style={{ background: "#14171f", color: "#d8dee9", padding: 10, borderRadius: 6, marginTop: 6 }}>{a.log}</pre>
+          </details>
+        ))}
+      </div>
+    );
+  },
+});
+
+registerPanel({
+  id: "final", title: "Final message", icon: "✉",
+  badge: () => null,
+  render: () => (
+    <div className="card" style={{ padding: 14 }}>
+      <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>{GATE.task.agent} ({GATE.task.model}), end of rev {GATE.revision} Turn</div>
+      <Md text={GATE.finalMessage} />
+      <div className="muted" style={{ fontSize: 12, marginTop: 10 }}>Change message (editable before it lands)</div>
+      <textarea defaultValue={GATE.change.message} style={{ minHeight: 36 }} />
+    </div>
+  ),
+});
+
+/* ---------- An example plugin panel. This is all a new panel needs. ---------- */
+registerPanel({
+  id: "outputs", title: "Outputs", icon: "⇪", plugin: true,
+  badge: () => `${GATE.outputs.length}`,
+  render: () => GATE.outputs.map((o) => (
+    <div key={o.name} className="card" style={{ padding: 12, marginBottom: 8 }}>
+      <b>{o.name}</b> <code className="muted">{o.path}</code> <span className="pill">{o.size}</span>
+      <pre style={{ marginTop: 8, background: "#f4f5f7", padding: 8, borderRadius: 6 }}>{o.preview}</pre>
+    </div>
+  )),
+});
+
+/* ---------- Decision dialogs (shared confirm step) ---------- */
+function DecisionModal({ kind, ctx, initialNote = "", onClose }) {
+  const [note, setNote] = useState(initialNote);
+  const ts = ctx.state.threads;
+  const or = openReview(ts);
+  const eu = explUnanswered(ts);
+  const go = () => { ctx.dispatch({ type: "decide", kind, note }); onClose(); };
+  return (
+    <div className="modal-back" onClick={onClose}>
+      <div className="modal" onClick={(e) => e.stopPropagation()}>
+        {kind === "approve" && <>
+          <h3>Approve Task "{GATE.task.name}"?</h3>
+          <div>Dependent Tasks start. This is the last Gate, so the PR opens.</div>
+          {or.length > 0 && <div className="card" style={{ padding: 10, background: "var(--warn-bg)", borderColor: "#f0d29a" }}>
+            <b>{or.length} Review Thread{or.length > 1 ? "s are" : " is"} still open.</b> They will be recorded as left open.
+            <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>{or.map((t) => <li key={t.id}><code>{anchorLabel(t.anchor)}</code></li>)}</ul>
+          </div>}
+          {eu.length > 0 && <div className="muted">{eu.length} unanswered Explanation Thread{eu.length > 1 ? "s" : ""} will be recorded as accepted.</div>}
+          <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}><button onClick={onClose}>Cancel</button><button className="approve" onClick={go}>{or.length ? "Approve anyway" : "Approve"}</button></div>
+        </>}
+        {kind === "sendback" && <>
+          <h3>Send back to the Agent</h3>
+          <textarea placeholder="Optional overall note" value={note} onChange={(e) => setNote(e.target.value)} />
+          <div className="muted" style={{ fontSize: 12 }}>The Agent gets one message, resumes the same Session, then Verification runs and this Gate reopens.</div>
+          <pre className="handoff">{handoffText(ts, note)}</pre>
+          <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}><button onClick={onClose}>Cancel</button><button className="sendback" disabled={!note.trim() && !openAll(ts).length} onClick={go}>Send back</button></div>
+        </>}
+        {kind === "reject" && <>
+          <h3>Reject Task "{GATE.task.name}"?</h3>
+          <div>The Task's work is thrown away and the Run ends failed at this Task. Resuming the Run starts the Task over from its base with a fresh Session.</div>
+          <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}><button onClick={onClose}>Cancel</button><button className="reject" onClick={go}>Reject</button></div>
+        </>}
+      </div>
+    </div>
+  );
+}
+
+function DecidedBanner({ ctx }) {
+  const d = ctx.state.decision;
+  if (!d) return null;
+  const text = { approve: `Approved. ${d.leftOpen.length} Review Threads left open, ${d.accepted.length} Explanation Threads accepted. The PR opens.`, sendback: `Sent back. ${GATE.task.agent} resumes the Session. Gate reopens after Verification.`, reject: "Rejected. Run failed at this Task." }[d.kind];
+  return <div className={`decided ${d.kind}`}><b>{text}</b><span style={{ flex: 1 }} /><button onClick={() => ctx.dispatch({ type: "reset" })}>Reset prototype</button></div>;
+}
+
+function useDecision() {
+  const [modal, setModal] = useState(null);
+  return [modal, setModal];
+}
+
+/* =====================================================================
+   Variant A: tabs and a file tree, like a forge PR page.
+   ===================================================================== */
+function VariantA({ ctx, panels }) {
+  const [tab, setTab] = useState("diff");
+  const [modal, setModal] = useDecision();
+  const panel = panels.find((p) => p.id === tab) || panels[0];
+  const ts = ctx.state.threads;
+  const dirs = {};
+  diffFiles(ctx).forEach((f) => { const d = f.path.slice(0, f.path.lastIndexOf("/") + 1); (dirs[d] = dirs[d] || []).push(f); });
+  const countIn = (p) => ts.filter((t) => t.anchor.path.startsWith(p) && isOpen(t)).length;
+  const jump = (path) => document.getElementById(`file-${path}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  return (
+    <div>
+      <div className="A-head">
+        <span className="muted">{GATE.run.name} #{GATE.run.number} ›</span>
+        <h1>{GATE.task.name}</h1>
+        <span className="pill rev">rev {GATE.revision}</span>
+        <span className="pill ok">Verification passed</span>
+        <span className="muted" style={{ fontSize: 12 }}>{GATE.task.agent} · {GATE.task.model} · base {GATE.base}</span>
+      </div>
+      <div className="A-tabs">
+        {panels.map((p) => {
+          const b = p.badge(ctx);
+          return <button key={p.id} className={tab === p.id ? "on" : ""} onClick={() => setTab(p.id)}>{p.title} {b && <span className="pill">{b}</span>}{p.plugin && <span className="pill warn" style={{ marginLeft: 4 }}>plugin</span>}</button>;
+        })}
+      </div>
+      <div className={`A-body ${tab !== "diff" ? "wide" : ""}`}>
+        {tab === "diff" && (
+          <div className="card A-tree">
+            {Object.entries(dirs).map(([d, fs]) => (
+              <div key={d}>
+                <div className="dir"><span>{d}</span><button className="link" title="Comment on directory" onClick={() => ctx.dispatch({ type: "composer", composer: { type: "dir", path: d } })}>💬</button></div>
+                {fs.map((f) => <div key={f.path} className="file" onClick={() => jump(f.path)}><span>{f.path.slice(d.length)}</span>{countIn(f.path) > 0 && <span className="pill warn">{countIn(f.path)}</span>}</div>)}
+              </div>
+            ))}
+          </div>
+        )}
+        <div style={{ minWidth: 0 }}>
+          {tab === "diff" && <select className="A-jump" onChange={(e) => jump(e.target.value)}><option>Jump to file…</option>{diffFiles(ctx).map((f) => <option key={f.path} value={f.path}>{f.path}</option>)}</select>}
+          {panel.render({ ...ctx, diffStyle: "unified" })}
+        </div>
+      </div>
+      <div className="A-bar">
+        <span>{openReview(ts).length} open Review Threads</span>
+        <span className="muted">· {explUnanswered(ts).length} Explanations unanswered</span>
+        <span className="spacer" />
+        <button className="reject" onClick={() => setModal("reject")}>Reject</button>
+        <button className="sendback" onClick={() => setModal("sendback")}>Send back</button>
+        <button className="approve" onClick={() => setModal("approve")}>Approve</button>
+      </div>
+      {modal && <DecisionModal kind={modal} ctx={ctx} onClose={() => setModal(null)} />}
+    </div>
+  );
+}
+
+/* =====================================================================
+   Variant B: an inbox. Threads that need you come first, panels are
+   folded sections below, and the decision lives in a sidebar with a
+   checklist and the live hand-off message.
+   ===================================================================== */
+function VariantB({ ctx, panels }) {
+  const [modal, setModal] = useDecision();
+  const [note, setNote] = useState("");
+  const [sheet, setSheet] = useState(false);
+  const ts = ctx.state.threads;
+  const needs = ts.filter((t) => t.kind === "review" && !t.resolved);
+  const expl = ts.filter((t) => t.kind === "explanation");
+  const done = ts.filter((t) => t.kind === "review" && t.resolved);
+  const passed = GATE.verification.attempts.filter((a) => a.revision === GATE.revision);
+  const others = panels.filter((p) => p.id !== "final");
+  return (
+    <div className="B">
+      <div style={{ minWidth: 0 }}>
+        <section className="card B-summary">
+          <div className="muted">{GATE.run.name} #{GATE.run.number} · Workflow {GATE.run.workflow} · rev {GATE.revision} after your send-back</div>
+          <h1>Review: {GATE.task.name}</h1>
+          <div className="muted" style={{ fontSize: 12 }}>Your note last time: “{GATE.revisions[1].note}”</div>
+          <div style={{ borderLeft: "3px solid var(--expl)", paddingLeft: 10 }}><Md text={GATE.finalMessage} /></div>
+        </section>
+        <section>
+          <h2>Needs you <span className="pill warn">{needs.length}</span></h2>
+          {needs.length === 0 && <div className="muted">Nothing open. Resolved Review Threads are below.</div>}
+          {needs.map((t) => <ThreadCard key={t.id} t={t} dispatch={ctx.dispatch} />)}
+        </section>
+        <section>
+          <h2>Explanations from {GATE.task.agent} <span className="pill expl">{expl.length}</span></h2>
+          <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>Silence means accepted. Reply only to push back.</div>
+          {expl.map((t) => <ThreadCard key={t.id} t={t} dispatch={ctx.dispatch} />)}
+        </section>
+        {done.length > 0 && <section><h2>Resolved <span className="pill ok">{done.length}</span></h2>{done.map((t) => <ThreadCard key={t.id} t={t} dispatch={ctx.dispatch} />)}</section>}
+        {others.map((p) => {
+          const b = p.badge(ctx);
+          return (
+            <details key={p.id} className="card" open={p.id === "diff"}>
+              <summary>{p.title} {b && <span className="pill">{b}</span>}{p.plugin && <span className="pill warn">plugin</span>}</summary>
+              <div>{p.render({ ...ctx, diffStyle: "unified" })}</div>
+            </details>
+          );
+        })}
+      </div>
+      <aside className={`card B-side ${sheet ? "" : "collapsed"}`}>
+        <div className="B-sheet-toggle" onClick={() => setSheet(!sheet)}>
+          <span>Decide · {openReview(ts).length} open</span><span>{sheet ? "▾" : "▴"}</span>
+        </div>
+        <b>Decision</b>
+        <div className="B-check">
+          <div><span>✅</span><span>Verification passed on try {passed.length}</span></div>
+          <div><span>{openReview(ts).length ? "⏳" : "✅"}</span><span>Review Threads resolved: {done.length} of {ts.filter((t) => t.kind === "review").length}</span></div>
+          {ts.some((t) => t.agentSkipped && !t.resolved) && <div><span>⚠️</span><span>The Agent skipped a Thread</span></div>}
+          {ts.some((t) => t.outdated && !t.resolved) && <div><span>⚠️</span><span>An outdated Thread is still open</span></div>}
+          <div><span>💬</span><span>{explUnanswered(ts).length} Explanations will be accepted</span></div>
+        </div>
+        <textarea placeholder="Send-back note (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
+        <details><summary className="muted" style={{ fontSize: 12 }}>What the Agent will receive on send-back</summary><pre className="handoff">{handoffText(ts, note)}</pre></details>
+        <div className="buttons">
+          <button className="reject" onClick={() => setModal("reject")}>Reject</button>
+          <button className="sendback" disabled={!note.trim() && !openAll(ts).length} onClick={() => setModal("sendback")}>Send back</button>
+          <button className="approve" onClick={() => setModal("approve")}>Approve</button>
+        </div>
+      </aside>
+      {modal && <DecisionModal kind={modal} ctx={ctx} initialNote={note} onClose={() => setModal(null)} />}
+    </div>
+  );
+}
+
+/* =====================================================================
+   Variant C: an icon rail of panels, a side-by-side diff that shows
+   which side a Thread sits on, a Thread stepper and a Decide drawer.
+   ===================================================================== */
+function VariantC({ ctx, panels }) {
+  const [tab, setTab] = useState("diff");
+  const [drawer, setDrawer] = useState(false);
+  const [choice, setChoice] = useState(null);
+  const [note, setNote] = useState("");
+  const [idx, setIdx] = useState(0);
+  const [confirm, setConfirm] = useState(null);
+  const ts = ctx.state.threads;
+  const panel = panels.find((p) => p.id === tab) || panels[0];
+  const open = openAll(ts).concat(explUnanswered(ts));
+  const step = (d) => {
+    if (!open.length) return;
+    const i = (idx + d + open.length) % open.length;
+    setIdx(i);
+    setTab("diff");
+    setTimeout(() => document.getElementById(`thread-${open[i].id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
+  };
+  const choices = [
+    { k: "approve", t: "Approve", d: "The Task is done. Dependent Tasks start, or the PR opens after the last Gate." },
+    { k: "sendback", t: "Send back", d: "The Agent gets a new Turn with your note and every open Thread. This Gate reopens after Verification." },
+    { k: "reject", t: "Reject", d: "Throw the work away. The Run ends failed here and resuming starts the Task over." },
+  ];
+  return (
+    <div className="C">
+      <nav className="C-rail">
+        {panels.map((p) => (
+          <button key={p.id} className={tab === p.id ? "on" : ""} onClick={() => setTab(p.id)} title={p.title}>
+            <span className="ic">{p.icon || p.title[0]}</span>{p.title.split(" ")[0]}
+            {p.id === "diff" && open.length > 0 && <span className="badge">{open.length}</span>}
+          </button>
+        ))}
+      </nav>
+      <main className="C-main">
+        <div className="C-top">
+          <h1>{GATE.task.name}</h1>
+          <span className="muted" style={{ fontSize: 12 }}>{GATE.run.name} #{GATE.run.number}</span>
+          <SinceLastToggle ctx={ctx} />
+          <span className="spacer" />
+          <span style={{ whiteSpace: "nowrap" }}>
+            <button onClick={() => step(-1)}>‹</button>
+            <span style={{ margin: "0 6px" }}>{open.length ? `Thread ${Math.min(idx + 1, open.length)} of ${open.length}` : "No open Threads"}</span>
+            <button onClick={() => step(1)}>›</button>
+          </span>
+          <button className="primary" onClick={() => setDrawer(true)}>Decide</button>
+        </div>
+        <div className="C-content">{panel.render({ ...ctx, diffStyle: "split", hideDiffToolbar: true })}</div>
+      </main>
+      {drawer && <>
+        <div className="C-drawer-back" onClick={() => setDrawer(false)} />
+        <div className="C-drawer">
+          <div style={{ display: "flex", justifyContent: "space-between" }}><b style={{ fontSize: 16 }}>Decide on "{GATE.task.name}"</b><button onClick={() => setDrawer(false)}>✕</button></div>
+          <div className="muted">{openReview(ts).length} open Review Threads · {explUnanswered(ts).length} Explanations unanswered</div>
+          {choices.map((c) => (
+            <button key={c.k} className={`C-choice ${choice === c.k ? "on" : ""}`} onClick={() => setChoice(c.k)}>
+              <b className={c.k}>{c.t}</b><span className="muted">{c.d}</span>
+            </button>
+          ))}
+          {choice === "sendback" && <>
+            <textarea placeholder="Optional overall note" value={note} onChange={(e) => setNote(e.target.value)} />
+            <pre className="handoff">{handoffText(ts, note)}</pre>
+          </>}
+          {choice === "approve" && openReview(ts).length > 0 && <div className="card" style={{ padding: 10, background: "var(--warn-bg)" }}>{openReview(ts).length} Review Threads are open and will be recorded as left open.</div>}
+          <button className={choice || "primary"} disabled={!choice || (choice === "sendback" && !note.trim() && !openAll(ts).length)}
+            onClick={() => (choice === "reject" ? setConfirm("reject") : (ctx.dispatch({ type: "decide", kind: choice, note }), setDrawer(false)))}>
+            {choice ? `Confirm: ${choices.find((c) => c.k === choice).t}` : "Pick one"}
+          </button>
+        </div>
+      </>}
+      {confirm && <DecisionModal kind={confirm} ctx={ctx} onClose={() => { setConfirm(null); setDrawer(false); }} />}
+    </div>
+  );
+}
+
+/* =====================================================================
+   Prototype shell: variant switcher, plugin toggle and state drawer.
+   ===================================================================== */
+const VARIANTS = [
+  { key: "A", name: "Tabs and file tree", C: VariantA },
+  { key: "B", name: "Inbox with decision sidebar", C: VariantB },
+  { key: "C", name: "Rail, split diff, decide drawer", C: VariantC },
+];
+
+function App() {
+  const params = new URLSearchParams(location.search);
+  const [v, setV] = useState(params.get("variant") || "A");
+  const [plugin, setPlugin] = useState(params.get("plugin") === "1");
+  const [showState, setShowState] = useState(false);
+  const [state, dispatch] = useReducer(reducer, null, initState);
+  useEffect(() => {
+    const p = new URLSearchParams(location.search);
+    p.set("variant", v);
+    if (plugin) p.set("plugin", "1"); else p.delete("plugin");
+    history.replaceState(null, "", `?${p}`);
+  }, [v, plugin]);
+  const cycle = (d) => {
+    const i = VARIANTS.findIndex((x) => x.key === v);
+    setV(VARIANTS[(i + d + VARIANTS.length) % VARIANTS.length].key);
+  };
+  useEffect(() => {
+    const onKey = (e) => {
+      const el = document.activeElement;
+      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable)) return;
+      if (e.key === "ArrowLeft") cycle(-1);
+      if (e.key === "ArrowRight") cycle(1);
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  });
+  const variant = VARIANTS.find((x) => x.key === v) || VARIANTS[0];
+  const panels = PANELS.filter((p) => !p.plugin || plugin);
+  const ctx = { gate: GATE, state, dispatch };
+  const summary = {
+    variant: v, plugin, sinceLast: state.sinceLast, decision: state.decision, composer: state.composer,
+    openReview: openReview(state.threads).map((t) => t.id), openForHandoff: openAll(state.threads).map((t) => t.id),
+    threads: state.threads.map((t) => ({ id: t.id, kind: t.kind, anchor: anchorLabel(t.anchor), resolved: t.resolved, outdated: t.outdated, last: lastWho(t), msgs: t.messages.length })),
+  };
+  const V = variant.C;
+  return (
+    <>
+      <DecidedBanner ctx={ctx} />
+      <V key={v} ctx={ctx} panels={panels} />
+      {showState && <pre className="state-drawer">{JSON.stringify(summary, null, 2)}</pre>}
+      <div className="switcher">
+        <button onClick={() => cycle(-1)}>←</button>
+        <b>{variant.key}</b><span className="vname">({variant.name})</span>
+        <button onClick={() => cycle(1)}>→</button>
+        <label><input type="checkbox" checked={plugin} onChange={(e) => setPlugin(e.target.checked)} />plugin panel</label>
+        <button onClick={() => setShowState(!showState)}>state</button>
+      </div>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
