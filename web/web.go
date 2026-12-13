@@ -1,5 +1,5 @@
 // Package web holds aim's web UI, a React single-page app that Vite builds into
-// dist. Build it (npm run build) before building the Go binary.
+// dist. Build it (make web) before the Go packages, which embed dist.
 package web
 
 import (
