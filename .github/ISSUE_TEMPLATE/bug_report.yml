@@ -1,6 +1,6 @@
 name: Bug report
 description: Something in aim does not work as it should.
-labels: ["bug"]
+labels: ["bug", "needs-triage"]
 body:
   - type: markdown
     attributes:
@@ -9,7 +9,7 @@ body:
 
         aim is in early development and nobody promises a response time. A security issue does not belong here: see SECURITY.md.
   - type: input
-    id: version
+    id: commit
     attributes:
       label: Commit
       description: The commit of aim you ran, as `git rev-parse --short HEAD` prints it.

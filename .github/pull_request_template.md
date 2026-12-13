@@ -25,10 +25,10 @@ up. -->
 
 - [ ] The feature was discussed first (link the issue), or this is a bug or
   docs fix ([Before you start on a
-  feature](../CONTRIBUTING.md#before-you-start-on-a-feature)).
-- [ ] The CI checks pass ([Checks](../CONTRIBUTING.md#checks)).
-- [ ] The commit messages follow the style ([Commits](../CONTRIBUTING.md#commits)).
+  feature](https://github.com/tnek213/aim/blob/main/CONTRIBUTING.md#before-you-start-on-a-feature)).
+- [ ] The CI checks pass ([Checks](https://github.com/tnek213/aim/blob/main/CONTRIBUTING.md#checks)).
+- [ ] The commit messages follow the style ([Commits](https://github.com/tnek213/aim/blob/main/CONTRIBUTING.md#commits)).
 
 By opening this pull request you agree to publish the change under the project's
 license ([License of your
-contribution](../CONTRIBUTING.md#license-of-your-contribution)).
+contribution](https://github.com/tnek213/aim/blob/main/CONTRIBUTING.md#license-of-your-contribution)).
