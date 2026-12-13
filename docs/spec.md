@@ -240,15 +240,67 @@ Each adapter declares the Agent CLI version it was tested with and checks `--ver
 
 Decided in [Generic traits of an Agent](https://github.com/tnek213/aim/issues/8), with facts from [Headless CLI facts for Claude Code, Codex and opencode](https://github.com/tnek213/aim/issues/3) and [Codex auth.json sharing and SIGINT behaviour](https://github.com/tnek213/aim/issues/19).
 
+## Verification and retries
+
+Verification is defined in the Workflow before work on a Task begins. Release 1 has one kind, `commands`: shell commands run in the Task's Sandbox, passing when all exit 0. It also checks that the Task's `outputs` and `handover` files exist.
+
+- When a Turn ends without a question, Verification runs and the Task is `verifying`.
+- On a failure the logs go back to the same Session as a new Turn, up to `retries` times (default 2). After that the Task fails.
+- A Turn that hits its time limit counts as one of those retries.
+- A Task without Verification is done when its Agent says so, and the web UI marks it unverified.
+- When Verification passes, the Agent writes the Task's Change message in a short final Turn (see Sources, landing and Forges).
+- Every attempt's output is stored with the Run and shown at the review Gate, earlier attempts folded.
+
+Model-judged checks are a later kind.
+
+Decided in [What does a Workflow file look like?](https://github.com/tnek213/aim/issues/16) and [Generic traits of an Agent](https://github.com/tnek213/aim/issues/8).
+
+## Plans, Budgets and Meters
+
+### Binding
+
+In release 1 the User links each Agent to exactly one Plan in the web UI, together with its Budget. A Model gets its Plan from its Agent, and Workflow files never name a Plan. The trait still allows one Plan for several Agents (a ChatGPT plan used by Codex and opencode) and several Plans per Agent later.
+
+### Traits
+
+- A Plan kind is an in-process adapter. A Plan reports Meters. A Meter has a kind, how much is used (a percentage, tokens or money), a time window, an optional reset time, and optionally the one Model it covers.
+- A Budget is a rule over a Plan's Meters that answers Allow, Wait until a time, or Skip.
+- A subscription Plan gets its Meters from its Agent's `read_quota`: Claude's `/usage`, Codex app-server rate limits, and opencode's usage endpoint. An API Plan (later) gets them from aim's own usage record and a price table, and a spend cap is just another Budget rule.
+
+### The quota floor
+
+Release 1's only Budget is a quota floor.
+
+- By default it keeps 15% of every window free. The floor can be changed per window.
+- A floor on a Meter that covers one Model, such as a weekly Opus limit, skips only that Model.
+- Paid overage credits are never spent. Running on overage counts as below the floor, and the web UI warns when a reading shows overage is turned on for the account.
+
+### When the Budget is checked
+
+- Before the Model is chosen and before each Turn. aim takes the first Model in the Task's list whose Budget allows it. If a Plan falls below its floor during a Task, the Task waits for the reset after the current Turn.
+- If no Model in the list is allowed, the Task waits until the earliest reset among its Models and then chooses again. The web UI shows why it waits and until when. Nothing fails.
+- A Meter that can't be read counts as Skip, and the Plan shows "quota unknown". The next Model is used, and a Task with nothing else waits and retries the reading.
+- The User can override for one Task until it ends: "continue below floor", or "use anyway" when the quota is unknown. Other Tasks still respect the Budget.
+
+### Readings and the usage record
+
+- Meters are read before each Model choice and each Turn, cached for 60 seconds, and updated from rate-limit events during a Session.
+- `read_quota` runs in one utility Sandbox per Plan.
+- aim keeps its own usage record (tokens per Turn, Session, Model and Plan) for every Plan, including subscriptions. It is for display and history now, and the source of Meters for API Plans later.
+
+### Parallel use
+
+Release 1 reserves no quota, so parallel Tasks may push a Plan past its floor together. Each Plan has an optional maximum number of Sessions at once, unset by default.
+
+Decided in [Generic traits of a Plan and its Budget](https://github.com/tnek213/aim/issues/9), with facts from [Reading quota and token cost per Plan](https://github.com/tnek213/aim/issues/4) and [Subscription terms for automated use](https://github.com/tnek213/aim/issues/5).
+
 ## Sections to come
 
-1. Verification and retries
-2. Plans, Budgets and Meters
-3. Sandboxes and Sandbox security
-4. Hosts and Placement
-5. Gates, Threads and Quick answers
-6. Sources, landing and Forges
-7. Users, sign-in and secrets
-8. The web UI
-9. Stack and shipping
-10. Project practices
+1. Sandboxes and Sandbox security
+2. Hosts and Placement
+3. Gates, Threads and Quick answers
+4. Sources, landing and Forges
+5. Users, sign-in and secrets
+6. The web UI
+7. Stack and shipping
+8. Project practices
