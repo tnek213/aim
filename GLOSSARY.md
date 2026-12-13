@@ -25,7 +25,7 @@ A value the **User** gives when starting a **Run**, declared by its **Workflow**
 _Avoid_: Parameter, argument, variable
 
 **Output**:
-A file a **Task** declares it will produce, passed on to the **Tasks** that depend on it.
+A file a **Task** declares it will produce, passed on to the **Tasks** that depend on it, either in the **Source** or kept apart from it.
 _Avoid_: Artifact, result
 
 **Fast path**:
@@ -99,7 +99,7 @@ The isolation a **Session** runs in on a **Host**, such as a container or a VM. 
 _Avoid_: Runtime, environment, container (for the general idea)
 
 **Workspace**:
-The files a **Task** works on and keeps between **Sessions**: its branch checkout and the **Agent**'s session state, kept on the **Host**. A **Sandbox** gives a **Session** access to a **Workspace**.
+The files a **Task** works on and keeps between **Sessions**: its working copy of the **Source** and the **Agent**'s session state, kept on the **Host**. A **Sandbox** gives a **Session** access to a **Workspace**.
 _Avoid_: Worktree, volume
 
 **Host**:
@@ -110,6 +110,14 @@ _Avoid_: Worker, node, site
 The choice of **Host** for a **Task**, from the **Hosts** available and their load.
 _Avoid_: Scheduling
 
+**Source**:
+Where a **Run**'s project files come from and where its work goes back to, such as a git or Mercurial repo or a plain folder.
+_Avoid_: Repo (for the general idea), VCS, project
+
+**Change**:
+One recorded step of a **Task**'s work in its **Workspace**, with a message saying what it did.
+_Avoid_: Commit (for the general idea), revision
+
 **Forge**:
-The service that hosts the **User**'s repo and its pull requests.
+The service that hosts a **Source** and its pull requests, for the kinds of **Source** that have one.
 _Avoid_: Git host, remote
