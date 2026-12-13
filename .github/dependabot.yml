@@ -3,7 +3,8 @@
 # days. The cooldown never delays a security update.
 version: 2
 updates:
-  # markdownlint-cli2, pinned to one version in its package.json
+  # markdownlint-cli2, pinned to one version in its package.json. Its overrides pin katex to a
+  # version with the fix for GHSA-238p-pmpm-9mq7, which can go once markdownlint-cli2 brings it.
   - package-ecosystem: npm
     directory: /tools/markdownlint
     cooldown:
