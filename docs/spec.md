@@ -178,16 +178,77 @@ A Run's record, events, Verification logs, Threads and handover files are kept a
 
 Decided in [Where does Run state live, and how does a Run resume?](https://github.com/tnek213/aim/issues/17), with the Run start form from [Sandbox security in release 1](https://github.com/tnek213/aim/issues/20).
 
+## Agents, Sessions and Turns
+
+Each Agent plugs in as an in-process adapter that implements aim's own turn-based trait, not the Agent Client Protocol (see [ADR 0002](adr/0002-own-agent-adapter-trait-not-acp.md)). Release 1 ships adapters for Claude Code, Codex (`codex exec` and `resume`, not the experimental app-server) and opencode.
+
+### The trait
+
+- `start(prompt, Model)` returns the Agent's session id and an event stream. Then `resume(Session, message)`, `interrupt(Session)` and `stop(Session)`.
+- Sending a message from the web UI is an interrupt followed by a resume, never an injection into a running Turn.
+- `prepare_credentials(Plan)` gives the env vars and files for the Sandbox, and clears variables that would override the Plan's sign-in, such as a stray `ANTHROPIC_API_KEY`.
+- `read_quota(Plan)` is optional and only called by Plans and Budgets.
+- The adapter declares its login command and how to tell whether it is signed in (see Users, sign-in and secrets).
+- The adapter names the folders that hold the Agent's session state, such as `~/.claude/projects`, `~/.codex/sessions` or the opencode database. They live in the Workspace, so they outlast the container.
+- Adapters keep no memory of a Session. A stored Agent session id plus the Workspace is enough to resume.
+
+### Events
+
+One normalized set: Session started (with the Agent's session id), assistant text, tool call, tool result or file change, usage (tokens per Model), question asked, Turn ended (`done`, `failed` or `interrupted`), and error or retry. Every event also carries the Agent's raw JSON for the live view. Anything outside the set is shown raw and never interpreted.
+
+### The prompt
+
+aim builds a Task's first message the same way for every Agent: the Brief, its Verification, how to use `ask_user`, and the hand-off from the Tasks it needs. Adapters only deliver it. Sessions run with the repo's `AGENTS.md`, `CLAUDE.md`, hooks and project MCP servers, plus aim's `ask_user` tool.
+
+### Questions
+
+An Agent never prompts interactively. aim gives every Session an `ask_user` MCP tool, and a question is that tool call and nothing else. The tool does not block: it records the question, with an optional Quick answer, and tells the Agent to end its Turn. If the Agent keeps working, aim interrupts it. The question becomes a question Gate, and the answer comes back through `resume`.
+
+### Permissions
+
+Inside a Sandbox each Agent's own approval layer is off (`bypassPermissions`, `--dangerously-bypass-approvals-and-sandbox`, `--auto`). The Sandbox is the boundary. Sandbox off is covered in Sandboxes and Sandbox security.
+
+### Done is a claim
+
+A Turn that ends without a question claims the work is done, and Verification decides.
+
+### Failed Turns
+
+The adapter classifies a failed Turn as one of:
+
+- `quota exhausted`: the Session waits for the quota to reset and resumes on the same Model, shown in the web UI. There is no Model switch in the middle of a Task in release 1.
+- `transient`: retried with backoff.
+- `auth failed` or `other`: the Task fails.
+
+A Turn is interrupted after 60 minutes by default, which fails that attempt and counts as one of the Task's Verification retries.
+
+### Models
+
+A Model in a Task's list is an `agent:model` pair, passed to the Agent unchanged. Release 1 has no catalogue of Models.
+
+### Codex credentials
+
+Each Codex Session gets its own `CODEX_HOME` with `auth.json` symlinked to the Plan's file, which Codex locks and refreshes safely across processes. Several Codex Sessions per Plan can run at once. This holds for one Host and must be solved again for several.
+
+### Silence alarm
+
+aim raises its own alarm from the time since a Session's last event, with one idle threshold and a higher one while a tool call is open. Both can be changed per Task, and the alarm only shows in the web UI.
+
+### Versions
+
+Each adapter declares the Agent CLI version it was tested with and checks `--version` and capability flags at Session start. A mismatch warns but never blocks.
+
+Decided in [Generic traits of an Agent](https://github.com/tnek213/aim/issues/8), with facts from [Headless CLI facts for Claude Code, Codex and opencode](https://github.com/tnek213/aim/issues/3) and [Codex auth.json sharing and SIGINT behaviour](https://github.com/tnek213/aim/issues/19).
+
 ## Sections to come
 
-1. Agents, Sessions and Turns
-2. Verification and retries
-3. Plans, Budgets and Meters
-4. Sandboxes and Sandbox security
-5. Hosts and Placement
-6. Gates, Threads and Quick answers
-7. Sources, landing and Forges
-8. Users, sign-in and secrets
-9. The web UI
-10. Stack and shipping
-11. Project practices
+1. Verification and retries
+2. Plans, Budgets and Meters
+3. Sandboxes and Sandbox security
+4. Hosts and Placement
+5. Gates, Threads and Quick answers
+6. Sources, landing and Forges
+7. Users, sign-in and secrets
+8. The web UI
+9. Stack and shipping
+10. Project practices
