@@ -435,10 +435,64 @@ One question per `ask_user` call. The Gate shows the question, its Quick answer 
 
 Decided in [How does a Gate behave in release 1?](https://github.com/tnek213/aim/issues/15) and [How do quick answers and checklists work in Threads?](https://github.com/tnek213/aim/issues/32).
 
+## Sources, landing and Forges
+
+aim is an executor: how work is broken into Tasks and Changes is the Workflow author's business. Landed history and PRs carry no aim metadata.
+
+### Sources
+
+Version control is not hard coded. A Source kind is an in-process adapter with operations to prepare a working copy in a Workspace, record a Change with a message, diff two versions (for review Gates and Anchors), reset to a version (for start over), `combine` versions, `re-base` (unused in release 1, kept for early start) and land the Run's work. Release 1 ships three kinds:
+
+- `git`.
+- `mercurial`, chosen to prove the trait is not shaped by git.
+- `none`, a plain folder. aim keeps a private git repo inside the Workspace that the Agent never sees, so Changes, diffs, Anchors and reset still work.
+
+Each User adds Sources in the web UI (kind, location and credentials), and Run start and the Fast path pick one. Workflow files are read from the Source's base version.
+
+### How Task work combines
+
+- A Task with no `needs` starts from the Run's base version. A Task with `needs` starts from the combination of the final versions of the Tasks it needs.
+- At the end aim combines the final versions of the leaf Tasks (those no Task needs) into the Run's result.
+- The Source kind does the combining: a merge for git and Mercurial, a three-way merge in the private git repo for `none`.
+- When a Task's `needs` conflict, its Workspace starts in the conflicted state and its first message names the conflicting files and asks the Agent to resolve them first. The resolution is part of its work, checked by its Verification and shown at its review Gate.
+- When the final combine conflicts, aim adds an implicit combine Task. It starts conflicted, uses the Workflow's default Models and Verification, and has a review Gate. It exists only when there is a conflict.
+
+### Changes
+
+- aim records one Change at the end of every Turn that changed files, with the Agent's final message as its message. The Brief tells Agents not to record Changes themselves, and any they make anyway are kept. These Turn Changes stay in aim and drive "since last revision" at review Gates.
+- At landing each Task's work is squashed into one Change. Combine steps keep the Source kind's standard merge message.
+- When a Task's Verification passes, its Agent writes the landed Change message in a short final Turn, following the repo's own conventions (recent history, contributing docs, Conventional Commits or plain English). The review Gate shows it and the User can edit it before Approve.
+- A trailer naming the Model is a User or `.aim/config.yaml` setting, off by default.
+
+### Landing
+
+A Source kind declares whether its land **proposes** or **applies**. Nothing leaves the Host before landing, and the Run is `succeeded` once its work has landed.
+
+- **Proposing** (a PR, or a pushed branch or bookmark the User merges elsewhere) happens automatically after the last Gate.
+- **Applying** (writing into the User's folder, which is itself the merge) waits for the User to click Land in the web UI over the final diff.
+
+Per kind in release 1:
+
+- `git` with a Forge: push a Run branch `aim/<run-id>-<workflow>` and open a PR against the base branch.
+- `git` without a Forge (an unknown remote or a local repo): push or create that branch only.
+- `mercurial`: push a bookmark of the same name to the default path. No Forge in release 1.
+- `none`: write the result into the folder after Land.
+
+aim never rebases. Proposing kinds land against the version the Run started from, and the Forge shows any conflict. Applying kinds check whether files the Run changed were also changed in the folder since the Run started. If so, Land is blocked, the conflicting files are shown, and the User can start an implicit combine Task.
+
+### PR text
+
+With the last review Gate of the Run, an Agent drafts the PR title and body from the Briefs, final messages and landed Change messages, following the repo's PR template if any. It is short and human, with no robotic metadata, and links the Run only if aim's public URL is configured. The Gate shows the draft for the User to edit. If the Run has no review Gate, the PR opens as drafted. It opens ready for review, not as a draft PR.
+
+### Forges
+
+A Forge kind is an in-process adapter with `detect(remote URL)`, `open(branch, base, title, body)` returning a URL, and `status(proposal)` (open, merged or closed). The status shows in the web UI only and never changes the Run's state. Credentials are a token per Source, set by the User in the web UI, such as a fine-grained token for GitHub. Release 1 ships GitHub.
+
+Decided in [Where does Run state live, and how does a Run resume?](https://github.com/tnek213/aim/issues/17) and [How does a Run's work land as a PR?](https://github.com/tnek213/aim/issues/18).
+
 ## Sections to come
 
-1. Sources, landing and Forges
-2. Users, sign-in and secrets
-3. The web UI
-4. Stack and shipping
-5. Project practices
+1. Users, sign-in and secrets
+2. The web UI
+3. Stack and shipping
+4. Project practices
