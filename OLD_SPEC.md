@@ -2,19 +2,21 @@
 
 This is the spec of aim as it stood when the project was started over, at the
 end of December 2026. It gathers what was decided in one place: the glossary,
-the four ADRs and the release 1 spec of
-[issue #49](https://github.com/tnek213/aim/issues/49). The full repo as it was,
-with its history, is on the branch
-[`original`](https://github.com/tnek213/aim/tree/original). The linked issues
-still hold the discussion behind each decision.
+the four ADRs and the release 1 spec of issue #49 (deleted). The repo as it
+was on `main`, with its history, is on the branch
+[`original`](https://github.com/tnek213/aim/tree/original). The linked closed
+issues still hold the discussion behind each decision.
+
+After the restart, the open issues (#49 and #52 to #112) and every branch
+except `main` and `original` were deleted. References to them are marked
+"(deleted)" and no longer link anywhere.
 
 When this spec was written, the repo held only project files (community files,
 issue and PR templates, CI with markdownlint and Semgrep, the Diátaxis docs
 skeleton), the glossary and the ADRs. No product code had landed. A first build
-ticket, the Go binary serving the embedded web UI
-([#52](https://github.com/tnek213/aim/issues/52)), was in review as
-[PR #118](https://github.com/tnek213/aim/pull/118), and the build tickets were
-open (#52 to #112).
+ticket, the Go binary serving the embedded web UI (#52, deleted), was in
+review as [PR #118](https://github.com/tnek213/aim/pull/118) (closed, its branch
+deleted), and the build tickets were open (#52 to #112, deleted).
 
 ## Contents
 
@@ -193,8 +195,7 @@ The ADRs recorded decisions that are hard to reverse.
 aim's core (Workflow, Run, Task, Gate, Placement and the plug-in traits for
 Agent, Plan, Sandbox, Host and Forge) is written fresh, not built by forking or
 extending an existing orchestrator. None of the nine projects in the
-[orchestrator
-survey](https://github.com/tnek213/aim/blob/research/orchestrator-survey/docs/research/orchestrator-survey.md)
+orchestrator survey (on the branch `research/orchestrator-survey`, deleted)
 fits release 1 well enough to extend: none keeps Workflows as text files in the
 User's repo, chooses a Model by quota floor or anchors Threads to code lines.
 The closest are team or company platforms with database-defined workflows, and
@@ -279,7 +280,7 @@ resume?](https://github.com/tnek213/aim/issues/17) and
 
 ## Release 1 spec
 
-The spec of release 1, from issue #49. It was synthesized from the
+The spec of release 1, from issue #49 (deleted). It was synthesized from the
 [first-release map](https://github.com/tnek213/aim/issues/2), its closed
 tickets and the decisions approved in PRs #36 to #48.
 
@@ -1146,9 +1147,9 @@ Hosts, Sources and Forges.
 
 - The only interface in release 1, usable in a phone browser, with notifications
   in the web UI only.
-- Run overview (prototype on throwaway branch `prototype/run-overview`, variant
-  C): header strip of the User's Runs with "needs you" counts, a Run header
-  (Workflow, Source, how it lands, Tasks per state), one row per Task in
+- Run overview (prototype on throwaway branch `prototype/run-overview`, deleted,
+  variant C): header strip of the User's Runs with "needs you" counts, a Run
+  header (Workflow, Source, how it lands, Tasks per state), one row per Task in
   Workflow order with a lane graph (edges turn green when the needed Task is
   done), state and one-line detail, a time bar (Agent work solid, Gate wait
   dashed, a "now" line), and filters All, Needs you, Running, Waiting, Done with
@@ -1158,8 +1159,8 @@ Hosts, Sources and Forges.
   width it is a sheet from the rail's Run button. After any Gate decision the
   User lands on the Run overview.
 - Review Gate view (prototype on throwaway branch `prototype/review-gate-view`,
-  variant C): panel icons on a left rail (a bottom bar on phones), a top bar
-  with the Task name, the "All changes / Since last revision" toggle, an
+  deleted, variant C): panel icons on a left rail (a bottom bar on phones), a
+  top bar with the Task name, the "All changes / Since last revision" toggle, an
   open-Thread stepper and Decide. The Decide drawer holds Approve, Send back
   (note plus exact hand-off preview) and Reject (confirmation) as cards. Diff
   side by side by default on big screens, unified on phones, switchable and
@@ -1297,11 +1298,11 @@ These are deferred past release 1, kept only so release 1 doesn't block them:
 
 - Build starts with a walking skeleton: one Run of one Task, one Agent and one
   Gate in the web UI, landing as a PR. Build tickets come from `/to-tickets`.
-- Issue #49 replaced an earlier `docs/spec.md` as the release 1 spec. It was
-  meant as a snapshot, disposable once release 1 shipped. Lasting decisions
-  lived in `GLOSSARY.md` and `docs/adr/` (both copied into this spec): a
-  decision that turned out wrong was to be fixed by a PR to the glossary or by a
-  new ADR replacing the old one.
+- Issue #49 (deleted) replaced an earlier `docs/spec.md` as the release 1 spec.
+  It was meant as a snapshot, disposable once release 1 shipped. Lasting
+  decisions lived in `GLOSSARY.md` and `docs/adr/` (both copied into this spec):
+  a decision that turned out wrong was to be fixed by a PR to the glossary or by
+  a new ADR replacing the old one.
 - Facts behind the decisions, from the research tickets:
   - Running unmodified Claude Code, Codex or opencode headless on one's own
     subscription is allowed, and several Sessions at once on one User's
@@ -1335,7 +1336,6 @@ These are deferred past release 1, kept only so release 1 doesn't block them:
   [#32](https://github.com/tnek213/aim/issues/32), Run overview
   [#33](https://github.com/tnek213/aim/issues/33), ownership and sign-in
   [#35](https://github.com/tnek213/aim/issues/35).
-- The [orchestrator
-  survey](https://github.com/tnek213/aim/blob/research/orchestrator-survey/docs/research/orchestrator-survey.md)
-  is a source of ideas for the web UI pages designed in the build. Ideas only,
-  no copied code.
+- The orchestrator survey (on the branch `research/orchestrator-survey`,
+  deleted) is a source of ideas for the web UI pages designed in the build.
+  Ideas only, no copied code.
