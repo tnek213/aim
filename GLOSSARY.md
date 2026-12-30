@@ -10,8 +10,10 @@ A third-party AI coding tool, started by AIM to carry out work. Never an AIM
 process.
 
 **Harness**:
-The program an **Agent** runs in, such as Claude Code, Codex or opencode. Not
-every harness runs on every operating system.
+The program around a model that AIM starts and talks to, such as Claude Code,
+Codex or opencode. It runs the model with its own tools and code, which read
+files, run commands and gather what the model needs. A running harness is an
+**Agent**. Not every harness runs on every operating system.
 _Avoid_: Tool, client
 
 **Provider**:
@@ -63,7 +65,9 @@ _Avoid_: Workflow, schedule
 What AIM makes of one **Ticket** in a **Plan**: its **Instructions**, its
 **Requirements**, its **Limits** and, in priority order, the **Agent setups**
 that can do it, each with an **Estimate**. It is done through one or more
-**Agent runs**, all in the same **Environment setup**.
+**Agent runs**, all in the same **Environment setup**. A ticket that passes the
+check is still a ticket until a plan takes it in, so one ticket can be a task
+in several plans.
 
 **Requirements**:
 What a **Task** needs from an **Environment setup**: operating system, network
@@ -94,8 +98,9 @@ _Avoid_: Try, retry
 
 **Limits**:
 What an **Agent run** may use before it is stopped: time, money, tokens and a
-share of a subscription's **Quota**. Set by the **Planner**, not the
-**Ticket**.
+share of a subscription's **Quota**. Not an estimate but a hard stop: the
+**Planner** sets them from the **Estimate** with headroom, so a normal overrun
+passes and a runaway is stopped.
 _Avoid_: Budget
 
 **Environment**:

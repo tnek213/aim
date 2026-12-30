@@ -23,7 +23,10 @@ that ticket is closed, otherwise AIM refuses and names it.
 Helping a human write or complete tickets, such as suggesting macOS for an iOS
 app, is not part of AIM. It belongs in agent skills outside it. **Limits** and
 the shape of the answer are not on the ticket: the **Planner** sets them,
-since cost and **Quota** span many tickets.
+since cost and **Quota** span many tickets. Limits come from the first agent
+setup's **Estimate** times a headroom factor, a setting, so a normal overrun
+passes and a runaway is stopped. The Planner makes the tasks and the plan in
+one step, with no separate preparation of tasks.
 
 ## Considered options
 
