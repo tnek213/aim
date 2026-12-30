@@ -115,20 +115,15 @@ package "Work" {
     * query : text
     * planned_at : timestamptz
   }
-  entity plan_item as "plan_item" {
+  entity task_dependency as "task_dependency" {
+    * task_id : bigint <<PK, FK>>
+    * depends_on_id : bigint <<PK, FK>>
+  }
+  entity tsk as "task\n<i>Task</i>" {
     * id : bigint <<PK>>
     --
     * plan_id : bigint <<FK>>
     * ticket_id : bigint <<FK>>
-    * kind : enum(task, gate)
-  }
-  entity plan_dependency as "plan_dependency" {
-    * item_id : bigint <<PK, FK>>
-    * depends_on_id : bigint <<PK, FK>>
-  }
-  entity task as "task\n<i>Task</i>" {
-    * item_id : bigint <<PK, FK>>
-    --
     * instructions_id : bigint <<FK>>
     * limits_id : bigint <<FK>>
     * output_schema : jsonb
@@ -140,13 +135,6 @@ package "Work" {
     * network : enum(none, limited, open)
     tools : text[]
     * weakest_sandbox : enum(none, systemd,\n container, vm)
-  }
-  entity gate as "gate\n<i>Gate</i>" {
-    * item_id : bigint <<PK, FK>>
-    --
-    decision : enum(approved, rejected)
-    decided_at : timestamptz
-    reason : text
   }
   entity estimate as "estimate\n<i>Estimate</i>" {
     * task_id : bigint <<PK, FK>>
@@ -287,20 +275,18 @@ account ||--o{ estimate_correction
 agent_setup ||--o{ agent_setup_listing
 
 ticket_source ||--o{ ticket
-ticket ||--o{ plan_item
-plan ||--o{ plan_item
-plan_item ||--o{ plan_dependency
-plan_item ||--o| task
-plan_item ||--o| gate
-task ||--o{ estimate
-task ||--o| requirements
+ticket ||--o{ tsk
+plan ||--o{ tsk
+tsk ||--o{ task_dependency
+tsk ||--o{ estimate
+tsk ||--o| requirements
 agent_setup ||--o{ estimate
-instructions ||--o{ task
-limits ||--o{ task
+instructions ||--o{ tsk
+limits ||--o{ tsk
 limits ||--o{ agent_run
 instructions |o--o{ agent_run
 
-task ||--o{ agent_run
+tsk ||--o{ agent_run
 agent_run |o--o| agent_run
 agent_run ||--o{ attempt
 agent_setup ||--o{ attempt

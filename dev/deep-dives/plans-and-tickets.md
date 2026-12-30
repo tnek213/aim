@@ -18,14 +18,16 @@ Cost and **Quota** span many tickets, which is why the **Planner** sets
 - How does a ticket state each point, including "none", in a GitHub issue and
   in a Vikunja todo? A shared format would let the skills that write tickets
   and AIM's check agree.
-- How are a gate and its dependencies written in each tracker?
+- How are dependencies written in each tracker?
+- What makes a ticket plainly work for agents rather than for a human, so the
+  skills that refine tickets and the **Planner**'s judgement agree?
 
 ## Writing back
 
 - Should AIM report progress to the tracker, such as closing a ticket when its
-  task is done or commenting when it stops at a gate?
+  task is done or commenting when it stops?
 
 ## Planning again
 
-- When a task fails or a gate is rejected, is the plan changed, or is a new
-  plan made from the same selection?
+- When a task fails, is the plan changed, or is a new plan made from the same
+  selection?

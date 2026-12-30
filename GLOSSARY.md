@@ -45,9 +45,10 @@ read again when it matters.
 
 **Ticket**:
 An item in an outside tracker, such as a GitHub issue or a Vikunja todo, where
-a human describes work to be done. Before it can be planned it must state its
-goal and acceptance criteria, what it depends on, whether it is a **Gate**,
-and its **Requirements**, each at least as "none" to show it was considered.
+a human describes work to be done. Before it can be planned it must be
+plainly work for **Agents**, not for a human, and state its goal and
+acceptance criteria, what it depends on and its **Requirements**, each at
+least as "none" to show it was considered.
 _Avoid_: Issue, todo, work item
 
 **Ticket source**:
@@ -56,9 +57,9 @@ project.
 _Avoid_: Tracker, backlog
 
 **Plan**:
-The **Tickets** chosen for one effort, each made a **Task** or a **Gate**, with
-what each waits for and the **Planner**'s choices for every task. The
-**Executor** carries it out.
+The **Tickets** chosen for one effort, each made a **Task**, with what each
+waits for and the **Planner**'s choices for every task. Agents can carry it
+out to the end without a human, and the **Executor** does.
 _Avoid_: Workflow, schedule
 
 **Task**:
@@ -79,10 +80,6 @@ What the **Planner** expects a **Task** to take with one **Agent setup**:
 time, tokens, cost and **Quota** use. Corrected over time by comparing it with
 what **Attempts** really used.
 _Avoid_: Guess, forecast
-
-**Gate**:
-A point in a **Plan**, made from a **Ticket** meant for a human, where progress
-stops until a human decides.
 
 **Agent run**:
 One request to get a piece of work done by an **Agent**, given **Instructions**,
@@ -149,8 +146,8 @@ them, what each will take and the **Limits**, weighing **Quota**, cost and
 time. It judges, and the **Executor** carries the result out.
 
 **Executor**:
-The part of AIM that carries out a **Plan**: it starts each **Task** and
-**Gate** once what it depends on has finished, works out the critical path
+The part of AIM that carries out a **Plan**: it starts each **Task** once
+what it depends on has finished, works out the critical path
 from the **Estimates**, and starts the **Agent runs**. When a **Task** starts it
 picks its **Environment setup**: the least busy one with room that meets the
 **Requirements** and where at least one of the **Task**'s **Agent setups** can

@@ -1,6 +1,6 @@
 # An executor runs the workflow from estimates
 
-The workflow below is now the **Plan**, see ADR 0008.
+The workflow below is now the **Plan**, and it has no gates, see ADR 0008.
 
 Carrying out a workflow is split from running one agent. A deterministic
 **Executor** runs the workflow: it starts each task and gate once what it
