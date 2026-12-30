@@ -1,5 +1,5 @@
 # The documentation site, built from docs/ with `zensical build` and previewed
-# with `zensical serve`. Pages will be grouped the Diátaxis way, as in bwtidy:
+# with `zensical serve`. Pages will be grouped the Diátaxis way:
 # Tutorial, How-to guides, Reference and Explanation.
 [project]
 site_name = "AIM"

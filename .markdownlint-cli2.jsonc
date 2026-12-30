@@ -1,4 +1,4 @@
-// The Markdown style of every Markdown file of the repo, the same as bwtidy's.
+// The Markdown style of every Markdown file of the repo.
 // scripts/markdownlint.py checks it with markdownlint-cli2 (dev/markdownlint), and the VS Code
 // extension markdownlint (DavidAnson.vscode-markdownlint) reads this file by itself and shows the
 // same findings.
