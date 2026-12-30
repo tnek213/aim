@@ -1,0 +1,11 @@
+{
+  "name": "aim-markdownlint",
+  "private": true,
+  "description": "markdownlint-cli2, which scripts/markdownlint.py runs on every Markdown file of the repo, installed with npm ci from this lock file",
+  "devDependencies": {
+    "markdownlint-cli2": "0.25.0"
+  },
+  "overrides": {
+    "katex": "0.18.2"
+  }
+}
