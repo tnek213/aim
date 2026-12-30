@@ -90,26 +90,38 @@ package "Agents" {
 }
 
 package "Work" {
+  entity ticket_source as "ticket_source\n<i>Ticket source</i>" {
+    * id : bigint <<PK>>
+    --
+    * kind : enum(github, vikunja)
+    * location : text
+  }
+  entity ticket as "ticket\n<i>Ticket</i>" {
+    * id : bigint <<PK>>
+    --
+    * ticket_source_id : bigint <<FK>>
+    * external_id : text
+    * title : text
+    * url : text
+    * closed : boolean
+    * read_at : timestamptz
+    ..
+    unique (ticket_source_id, external_id)
+  }
   entity plan as "plan\n<i>Plan</i>" {
     * id : bigint <<PK>>
     --
-    * text : text
-    * written_at : timestamptz
+    * query : text
+    * planned_at : timestamptz
   }
-  entity workflow as "workflow\n<i>Workflow</i>" {
+  entity plan_item as "plan_item" {
     * id : bigint <<PK>>
     --
     * plan_id : bigint <<FK>>
-    * planned_at : timestamptz
-  }
-  entity workflow_item as "workflow_item" {
-    * id : bigint <<PK>>
-    --
-    * workflow_id : bigint <<FK>>
+    * ticket_id : bigint <<FK>>
     * kind : enum(task, gate)
-    * name : text
   }
-  entity workflow_dependency as "workflow_dependency" {
+  entity plan_dependency as "plan_dependency" {
     * item_id : bigint <<PK, FK>>
     * depends_on_id : bigint <<PK, FK>>
   }
@@ -254,7 +266,7 @@ note as modules
   Tables without one are helpers.
   ..
   Not stored, since they are parts of AIM and not data:
-  <b>Planner</b> writes workflow, task, estimate.
+  <b>Planner</b> writes plan, task, estimate, limits.
   <b>Executor</b> writes agent_run (allowed wait)
   and picks the environment_setup when a task starts.
   The agent runner writes attempt, handover.
@@ -273,11 +285,12 @@ quota_window |o--o{ quota_reading
 account ||--o{ estimate_correction
 agent_setup ||--o{ agent_setup_listing
 
-plan ||--o{ workflow
-workflow ||--o{ workflow_item
-workflow_item ||--o{ workflow_dependency
-workflow_item ||--o| task
-workflow_item ||--o| gate
+ticket_source ||--o{ ticket
+ticket ||--o{ plan_item
+plan ||--o{ plan_item
+plan_item ||--o{ plan_dependency
+plan_item ||--o| task
+plan_item ||--o| gate
 task ||--o{ estimate
 task ||--o| requirements
 agent_setup ||--o{ estimate

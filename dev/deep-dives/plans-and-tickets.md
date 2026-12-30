@@ -1,0 +1,31 @@
+# Deep dive: plans and tickets
+
+Things to think about when we go deeper into **Ticket**, **Ticket source** and
+**Plan**. Not a complete list, and not every point may turn out to matter.
+
+## Limits across tickets
+
+Cost and **Quota** span many tickets, which is why the **Planner** sets
+**Limits** rather than each ticket.
+
+- Should a plan have limits of its own, such as a total cost or a share of an
+  **Account**'s quota for the whole effort?
+- How does the Planner split such a total into the limits of each **Agent
+  run**?
+
+## What a ticket looks like
+
+- How does a ticket state each point, including "none", in a GitHub issue and
+  in a Vikunja todo? A shared format would let the skills that write tickets
+  and AIM's check agree.
+- How are a gate and its dependencies written in each tracker?
+
+## Writing back
+
+- Should AIM report progress to the tracker, such as closing a ticket when its
+  task is done or commenting when it stops at a gate?
+
+## Planning again
+
+- When a task fails or a gate is rejected, is the plan changed, or is a new
+  plan made from the same selection?

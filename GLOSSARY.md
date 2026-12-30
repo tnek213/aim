@@ -41,18 +41,29 @@ read again when it matters.
 
 ## Work
 
-**Plan**:
-A human-written description of what to achieve, from which a **Workflow** is
-made. Not the workflow itself.
+**Ticket**:
+An item in an outside tracker, such as a GitHub issue or a Vikunja todo, where
+a human describes work to be done. Before it can be planned it must state its
+goal and acceptance criteria, what it depends on, whether it is a **Gate**,
+and its **Requirements**, each at least as "none" to show it was considered.
+_Avoid_: Issue, todo, work item
 
-**Workflow**:
-**Tasks** and **Gates**, and which of them must finish before each can start.
+**Ticket source**:
+Where AIM reads **Tickets** from, such as a GitHub repository or a Vikunja
+project.
+_Avoid_: Tracker, backlog
+
+**Plan**:
+The **Tickets** chosen for one effort, each made a **Task** or a **Gate**, with
+what each waits for and the **Planner**'s choices for every task. The
+**Executor** carries it out.
+_Avoid_: Workflow, schedule
 
 **Task**:
-A planned unit of work in a **Workflow**, with its **Instructions**, its
-**Requirements** and, in priority order, the **Agent setups** that can do it,
-each with an **Estimate**. It is done through one or more **Agent runs**, all
-in the same **Environment setup**.
+What AIM makes of one **Ticket** in a **Plan**: its **Instructions**, its
+**Requirements**, its **Limits** and, in priority order, the **Agent setups**
+that can do it, each with an **Estimate**. It is done through one or more
+**Agent runs**, all in the same **Environment setup**.
 
 **Requirements**:
 What a **Task** needs from an **Environment setup**: operating system, network
@@ -66,7 +77,8 @@ what **Attempts** really used.
 _Avoid_: Guess, forecast
 
 **Gate**:
-A point in a **Workflow** where progress stops until a human decides.
+A point in a **Plan**, made from a **Ticket** meant for a human, where progress
+stops until a human decides.
 
 **Agent run**:
 One request to get a piece of work done by an **Agent**, given **Instructions**,
@@ -82,7 +94,8 @@ _Avoid_: Try, retry
 
 **Limits**:
 What an **Agent run** may use before it is stopped: time, money, tokens and a
-share of a subscription's **Quota**.
+share of a subscription's **Quota**. Set by the **Planner**, not the
+**Ticket**.
 _Avoid_: Budget
 
 **Environment**:
@@ -125,12 +138,13 @@ An **Agent**'s account of what it did and what the next steps are, written so
 another **Agent** can continue the work.
 
 **Planner**:
-The part of AIM that decides which **Agent setups** may do a **Task**, in
-which order to try them and what each will take, weighing **Quota**, cost and
+The part of AIM that makes a **Plan** from the chosen **Tickets**: for each
+**Task** it decides which **Agent setups** may do it, in which order to try
+them, what each will take and the **Limits**, weighing **Quota**, cost and
 time. It judges, and the **Executor** carries the result out.
 
 **Executor**:
-The part of AIM that carries out a **Workflow**: it starts each **Task** and
+The part of AIM that carries out a **Plan**: it starts each **Task** and
 **Gate** once what it depends on has finished, works out the critical path
 from the **Estimates**, and starts the **Agent runs**. When a **Task** starts it
 picks its **Environment setup**: the least busy one with room that meets the
