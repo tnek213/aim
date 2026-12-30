@@ -1,0 +1,13 @@
+# The documentation site, built from docs/ with `zensical build` and previewed
+# with `zensical serve`. Pages will be grouped the Diátaxis way, as in bwtidy:
+# Tutorial, How-to guides, Reference and Explanation.
+[project]
+site_name = "AIM"
+docs_dir = "docs"
+repo_url = "https://github.com/tnek213/aim"
+repo_name = "tnek213/aim"
+
+nav = [
+  { "Home" = "index.md" },
+  { "For contributors" = ["contributing.md"] },
+]
