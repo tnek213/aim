@@ -1,0 +1,12 @@
+{
+  "recommendations": [
+    "mkhl.direnv",
+    "ms-python.python",
+    "ms-python.debugpy",
+    "astral-sh.ty",
+    "charliermarsh.ruff",
+    "DavidAnson.vscode-markdownlint",
+    "tamasfe.even-better-toml"
+  ],
+  "unwantedRecommendations": ["ms-python.vscode-pylance"]
+}
