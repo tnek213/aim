@@ -1,0 +1,305 @@
+@startuml
+' PROTOTYPE: the tables only, made from agent-runner-schema.prototype.puml by adding "hide members".
+' Render: POST this file to a Kroki server at /plantuml/png.
+hide circle
+skinparam linetype ortho
+hide members
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam entity {
+  BackgroundColor #FCFCFD
+  BorderColor #667085
+}
+skinparam package {
+  BorderColor #D0D5DD
+  FontColor #344054
+}
+
+package "Agents" {
+  entity provider as "provider\n<i>Provider</i>" {
+    * id : bigint <<PK>>
+    --
+    * name : text <<unique>>
+  }
+  entity harness as "harness\n<i>Harness</i>" {
+    * id : bigint <<PK>>
+    --
+    * name : text <<unique>>
+    * can_resume : boolean
+  }
+  entity harness_os as "harness_os" {
+    * harness_id : bigint <<PK, FK>>
+    * os : text <<PK>>
+  }
+  entity account as "account\n<i>Account</i>" {
+    * id : bigint <<PK>>
+    --
+    * provider_id : bigint <<FK>>
+    * name : text
+    * kind : enum(subscription, api)
+    * quota_source : enum(reported, estimated, unknown)
+    * safety_margin : numeric
+    extra_usage_usd : numeric
+    spending_cap_usd : numeric
+  }
+  entity agent_setup as "agent_setup\n<i>Agent setup</i>" {
+    * id : bigint <<PK>>
+    --
+    * harness_id : bigint <<FK>>
+    * account_id : bigint <<FK>>
+    * model : text
+    * effort : text
+    ..
+    unique (harness_id, account_id, model, effort)
+  }
+  entity agent_setup_listing as "agent_setup_listing" {
+    * id : bigint <<PK>>
+    --
+    * agent_setup_id : bigint <<FK>>
+    * listed_at : timestamptz
+    * live : boolean
+    usd_per_mtok_in : numeric
+    usd_per_mtok_out : numeric
+  }
+  entity quota_window as "quota_window" {
+    * id : bigint <<PK>>
+    --
+    * account_id : bigint <<FK>>
+    * name : text
+    * drain : numeric
+  }
+  entity quota_reading as "quota_reading\n<i>Quota</i>" {
+    * id : bigint <<PK>>
+    --
+    * account_id : bigint <<FK>>
+    quota_window_id : bigint <<FK>>
+    * read_at : timestamptz
+    * source : enum(reported, estimated)
+    percent_left : numeric
+    usd_left : numeric
+    resets_at : timestamptz
+  }
+  entity estimate_correction as "estimate_correction" {
+    * account_id : bigint <<PK, FK>>
+    * model : text <<PK>>
+    * effort : text <<PK>>
+    --
+    * factor : numeric
+    * samples : int
+    * updated_at : timestamptz
+  }
+}
+
+package "Work" {
+  entity plan as "plan\n<i>Plan</i>" {
+    * id : bigint <<PK>>
+    --
+    * text : text
+    * written_at : timestamptz
+  }
+  entity workflow as "workflow\n<i>Workflow</i>" {
+    * id : bigint <<PK>>
+    --
+    * plan_id : bigint <<FK>>
+    * planned_at : timestamptz
+  }
+  entity workflow_item as "workflow_item" {
+    * id : bigint <<PK>>
+    --
+    * workflow_id : bigint <<FK>>
+    * kind : enum(task, gate)
+    * name : text
+  }
+  entity workflow_dependency as "workflow_dependency" {
+    * item_id : bigint <<PK, FK>>
+    * depends_on_id : bigint <<PK, FK>>
+  }
+  entity task as "task\n<i>Task</i>" {
+    * item_id : bigint <<PK, FK>>
+    --
+    * instructions_id : bigint <<FK>>
+    * limits_id : bigint <<FK>>
+    * output_schema : jsonb
+  }
+  entity requirements as "requirements\n<i>Requirements</i>" {
+    * task_id : bigint <<PK, FK>>
+    --
+    os : text
+    * network : enum(none, limited, open)
+    tools : text[]
+    * weakest_sandbox : enum(none, systemd,\n container, vm)
+  }
+  entity gate as "gate\n<i>Gate</i>" {
+    * item_id : bigint <<PK, FK>>
+    --
+    decision : enum(approved, rejected)
+    decided_at : timestamptz
+    reason : text
+  }
+  entity estimate as "estimate\n<i>Estimate</i>" {
+    * task_id : bigint <<PK, FK>>
+    * agent_setup_id : bigint <<PK, FK>>
+    --
+    * priority : int
+    * minutes : numeric
+    * ktokens : numeric
+    usd : numeric
+    quota_percent : numeric
+    ..
+    unique (task_id, priority)
+  }
+  entity instructions as "instructions\n<i>Instructions</i>" {
+    * id : bigint <<PK>>
+    --
+    * text : text
+  }
+  entity limits as "limits\n<i>Limits</i>" {
+    * id : bigint <<PK>>
+    --
+    * minutes : numeric
+    * usd : numeric
+    * ktokens : numeric
+    * quota_share_percent : numeric
+  }
+  entity agent_run as "agent_run\n<i>Agent run</i>" {
+    * id : bigint <<PK>>
+    --
+    * task_id : bigint <<FK>>
+    * run_no : int
+    * limits_id : bigint <<FK>>
+    extra_instructions_id : bigint <<FK>>
+    * environment_id : bigint <<FK>>
+    previous_run_id : bigint <<FK>>
+    * allowed_wait_minutes : numeric
+    * started_at : timestamptz
+    ended_at : timestamptz
+    outcome : enum(done, needs input, gave up,\n limit reached, failed, cancelled, interrupted)
+    answer : jsonb
+    handover_id : bigint <<FK>>
+    resume_attempt_id : bigint <<FK>>
+  }
+  entity attempt as "attempt\n<i>Attempt</i> (one <i>Agent</i> at work)" {
+    * id : bigint <<PK>>
+    --
+    * agent_run_id : bigint <<FK>>
+    * number : int
+    * agent_setup_id : bigint <<FK>>
+    quota_reading_id : bigint <<FK>>
+    environment_id : bigint <<FK>>
+    * status : enum(...)
+    reason : text
+    choice : enum(continued, started fresh)
+    agent_session : text
+    final_message : text
+    transcript_path : text
+    minutes : numeric
+    ktokens : numeric
+    usd : numeric
+    quota_percent : numeric
+    started_at : timestamptz
+    ended_at : timestamptz
+  }
+  entity handover as "handover\n<i>Handover</i>" {
+    * id : bigint <<PK>>
+    --
+    * attempt_id : bigint <<FK>>
+    * text : text
+  }
+}
+
+package "Environments" {
+  entity host as "host\n<i>Host</i>" {
+    * id : bigint <<PK>>
+    --
+    * name : text <<unique>>
+    * address : text
+    * os : text
+  }
+  entity sandbox as "sandbox\n<i>Sandbox</i>" {
+    * id : bigint <<PK>>
+    --
+    * host_id : bigint <<FK>>
+    runs_in_id : bigint <<FK>>
+    * kind : enum(none, systemd,\n container, vm)
+    engine : text
+    * os : text
+  }
+  entity starting_point as "starting_point\n<i>Starting point</i>" {
+    * id : bigint <<PK>>
+    --
+    * kind : enum(copy)
+    * location : text
+  }
+  entity environment_setup as "environment_setup\n<i>Environment setup</i>" {
+    * id : bigint <<PK>>
+    --
+    * name : text <<unique>>
+    * sandbox_id : bigint <<FK>>
+    * starting_point_id : bigint <<FK>>
+    * capacity : int
+    * network : enum(none, limited, open)
+    tools : text[]
+  }
+  entity environment as "environment\n<i>Environment</i>" {
+    * id : bigint <<PK>>
+    --
+    * environment_setup_id : bigint <<FK>>
+    * path : text
+    * created_at : timestamptz
+    removed_at : timestamptz
+  }
+}
+
+note as modules
+  <i>Italic</i>: the glossary term the table stores.
+  Tables without one are helpers.
+  ..
+  Not stored, since they are parts of AIM and not data:
+  <b>Planner</b> writes workflow, task, estimate.
+  <b>Executor</b> writes agent_run (allowed wait)
+  and picks the environment_setup when a task starts.
+  The agent runner writes attempt, handover.
+  The Harness adapters own estimate_correction and harness_os.
+  Load is read live by the Sandbox adapters, never stored.
+  An <b>Agent</b> exists only while its attempt runs.
+end note
+
+provider ||--o{ account
+harness ||--o{ agent_setup
+harness ||--o{ harness_os
+account ||--o{ agent_setup
+account ||--o{ quota_window
+account ||--o{ quota_reading
+quota_window |o--o{ quota_reading
+account ||--o{ estimate_correction
+agent_setup ||--o{ agent_setup_listing
+
+plan ||--o{ workflow
+workflow ||--o{ workflow_item
+workflow_item ||--o{ workflow_dependency
+workflow_item ||--o| task
+workflow_item ||--o| gate
+task ||--o{ estimate
+task ||--o| requirements
+agent_setup ||--o{ estimate
+instructions ||--o{ task
+limits ||--o{ task
+limits ||--o{ agent_run
+instructions |o--o{ agent_run
+
+task ||--o{ agent_run
+agent_run |o--o| agent_run
+agent_run ||--o{ attempt
+agent_setup ||--o{ attempt
+quota_reading |o--o{ attempt
+attempt ||--o| handover
+handover |o--o{ agent_run
+
+host ||--o{ sandbox
+sandbox |o--o{ sandbox
+sandbox ||--o{ environment_setup
+starting_point ||--o{ environment_setup
+environment_setup ||--o{ environment
+environment ||--o{ agent_run
+environment |o--o{ attempt
+@enduml

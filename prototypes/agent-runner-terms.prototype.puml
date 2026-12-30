@@ -1,0 +1,53 @@
+@startmindmap
+' PROTOTYPE: the glossary terms, with each term that only makes sense in
+' the context of another term placed under it.
+' Render: POST this file to a Kroki server at /plantuml/png.
+<style>
+mindmapDiagram {
+  node {
+    BackgroundColor #FCFCFD
+    LineColor #667085
+    FontName Helvetica
+    FontSize 14
+  }
+  rootNode {
+    BackgroundColor #4F46E5
+    FontColor #FFFFFF
+    FontSize 18
+  }
+  .part {
+    BackgroundColor #EFF8FF
+  }
+}
+</style>
+* terms
+** Plan
+** Workflow
+*** Task
+**** Instructions
+**** Estimate
+**** Requirements
+**** Agent run
+***** Limits
+***** Attempt
+***** Handover
+*** Gate
+** Planner <<part>>
+** Executor <<part>>
+left side
+** Agent
+** Agent setup
+*** Harness
+*** Account
+**** Provider
+**** Account kind
+**** Quota
+** Environment
+** Environment setup
+*** Host
+*** Sandbox
+*** Starting point
+legend right
+  Blue: parts of AIM, not data
+endlegend
+@endmindmap
