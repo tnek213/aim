@@ -29,3 +29,39 @@ lasting decision as a new ADR.
 
 Wrap prose at 80 characters by hand, since `markdownlint --fix` does not
 rewrap.
+
+## Security
+
+The repo is public. Never put details that help an attacker in an issue, PR,
+comment, commit message or branch name. See the Security section of
+`dev/agents/issue-tracker.md`.
+
+## Agent skills
+
+Work in this repo uses the engineering skills from
+[mattpocock/skills](https://github.com/mattpocock/skills), set up by the
+files below.
+
+### Issue tracker
+
+Issues live in GitHub Issues for `tnek213/aim`, managed with the `gh` CLI.
+See `dev/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels, each named after its role (`needs-triage`,
+`needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See
+`dev/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` at the repo root and ADRs in `dev/adr/`.
+See `dev/agents/domain.md`.
+
+## Personal workflow
+
+If `AGENTS.local.md` exists, read it and follow it. It holds one person's own
+workflow and is never committed. For their own work it may replace the Agent
+skills workflow above, but not the rest of this file.
+
+@AGENTS.local.md

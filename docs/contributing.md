@@ -1,5 +1,35 @@
 # Contributing
 
+## Pull requests
+
+Until AIM 1.0 is released, only bug fixes and security fixes are accepted. A
+bug fix can go straight to a pull request. A security fix goes through
+[SECURITY.md](https://github.com/tnek213/aim/blob/main/SECURITY.md) instead,
+never a public pull request. Ideas for features are welcome as issues, but a
+pull request with a feature will not be merged before 1.0.
+
+Keep a pull request to one goal. A bug fix comes with a test that covers it.
+If you cannot write one, say so in the pull request: the maintainer may help.
+Leave "Allow edits by maintainers" on, so tests or fixes can be pushed to your
+branch.
+
+Contributions made with AI are welcome on the same terms. Read and understand
+the whole change before you open the pull request, as you answer for it.
+
+## Working with an AI agent
+
+[AGENTS.md](https://github.com/tnek213/aim/blob/main/AGENTS.md) sets the repo
+up for the engineering skills from
+[mattpocock/skills](https://github.com/mattpocock/skills), and they are the
+expected way to work with an agent here. Keep a personal workflow in
+`AGENTS.local.md`, which git ignores.
+
+## Security issues
+
+Report a vulnerability privately, as
+[SECURITY.md](https://github.com/tnek213/aim/blob/main/SECURITY.md) says, and
+never in a public issue or pull request.
+
 ## Dev environment
 
 The commands in `dev/commands` (such as `ruff`, `uv` and `zensical`) run in a

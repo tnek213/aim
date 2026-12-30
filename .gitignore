@@ -404,3 +404,8 @@ vite.config.ts.timestamp-*
 !lib64/
 /lib/
 /lib64/
+
+## Local files
+
+# a personal agent workflow, read through AGENTS.md
+/AGENTS.local.md
