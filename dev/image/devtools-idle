@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Keeps the container alive while devtools-run commands are running, and for
+# DEVTOOL_IDLE seconds (default 60) after the start and after the last command
+# finished, whichever is later. Exiting stops the container.
+set -euo pipefail
+
+idle="${DEVTOOL_IDLE:-60}"
+state=/tmp/devtools
+mkdir -p "$state/active"
+touch "$state/last"
+
+while sleep 1; do
+  busy=0
+  for marker in "$state"/active/*; do
+    [[ -e "$marker" ]] || continue
+    # A marker whose process is gone was left by a command that was killed.
+    if [[ -d "/proc/$(<"$marker")" ]]; then
+      busy=1
+    else
+      rm -f "$marker"
+    fi
+  done
+  if ((busy)); then
+    continue
+  fi
+  if (($(date +%s) - $(stat -c %Y "$state/last") >= idle)); then
+    exit 0
+  fi
+done

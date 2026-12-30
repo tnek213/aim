@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Runs a command for the shim while marking the container busy, and restarts
+# the idle countdown when the command starts and when it ends.
+#
+#   devtools-run ID command [args...]
+#
+# The marker active/ID holds this process's id. docker exec makes the process
+# a process group leader, so the shim signals the command and everything it
+# started by sending to that group.
+
+state=/tmp/devtools
+marker="$state/active/$1"
+shift
+
+echo "$$" >"$marker"
+touch "$state/last"
+trap 'touch "$state/last"; rm -f "$marker"' EXIT
+
+# A no-op handler keeps this wrapper alive until the command has handled a
+# signal, so the command's own exit status comes through. Handlers, unlike
+# ignored signals, are not inherited.
+trap : INT TERM HUP QUIT USR1 USR2
+
+# Everything but uv itself runs in the project environment, so tool versions
+# come from uv.lock and the environment is synced first.
+if [[ "$1" == uv || "$1" == uvx ]]; then
+  "$@"
+else
+  uv run -- "$@"
+fi
