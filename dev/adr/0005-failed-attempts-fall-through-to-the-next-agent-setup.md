@@ -1,5 +1,8 @@
 # Failed attempts fall through to the next agent setup
 
+The single choice below to continue or start fresh is replaced by starting
+over at any time, see ADR 0009, and the environment source by ADR 0007.
+
 A task run is given a prioritized list of agent setups. When an attempt
 fails for any reason, whether the setup is unavailable, out of quota or crashed,
 or the agent worked and failed, the next agent setup gets an attempt. An agent

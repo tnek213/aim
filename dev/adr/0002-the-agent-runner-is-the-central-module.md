@@ -1,5 +1,8 @@
 # The agent runner is the central module
 
+The environment source below is replaced by the **Environment** itself, see
+ADR 0007, and work is planned from tickets, see ADR 0008.
+
 The agent runner is AIM's central module. Its job is to get a **Task run**
 done. Planning, workflows, version control and the user interfaces live
 outside it. It is a deep module: a small interface hides harness differences,
