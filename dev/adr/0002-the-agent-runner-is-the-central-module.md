@@ -1,7 +1,9 @@
 # The agent runner is the central module
 
 The environment source below is replaced by the **Environment** itself, see
-ADR 0007, and work is planned from tickets, see ADR 0008.
+ADR 0007, and work is planned from tickets, see ADR 0008. Limits are per
+attempt, and the outcomes also include cancelled and interrupted, see ADR
+0010.
 
 The agent runner is AIM's central module. Its job is to get a **Task run**
 done. Planning, workflows, version control and the user interfaces live

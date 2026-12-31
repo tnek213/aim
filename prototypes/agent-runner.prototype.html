@@ -171,7 +171,7 @@
   <section>
     <h2>Settings</h2>
     <div class="row">
-      <label data-md="**Limits** are the first **Agent setup**'s **Estimate** times"></label> <input type="number" step="0.5" data-path="settings.headroom">
+      <label data-md="Each **Attempt**'s **Limits** are its own **Estimate** times"></label> <input type="number" step="0.5" data-path="settings.headroom">
       <label data-md="An **Agent** may start over at most"></label> <input type="number" data-path="settings.maxStartOvers"> <span>times per attempt</span>
     </div>
   </section>
@@ -293,7 +293,7 @@ const AIM = (() => {
       "Try, retry"
     ],
     "Limits": [
-      "What a **Task run** may use before it is stopped: time, money, tokens and a share of a subscription's **Quota**. Not an estimate but a hard stop: the **Planner** sets them from the **Estimate** with headroom, so a normal overrun passes and a runaway is stopped.",
+      "What one **Attempt** may use before it is stopped: time, money, tokens and a share of a subscription's **Quota**. Not an estimate but a hard stop: the **Planner** sets them from that attempt's **Estimate** with headroom, so a normal overrun passes and a runaway is stopped.",
       "Budget"
     ],
     "Environment": [
@@ -354,6 +354,7 @@ const AIM = (() => {
   const BEHAVIORS = {
     done: "finishes with a valid answer",
     invalid: "finishes, but the answer does not fit the schema",
+    no_evidence: "finishes, but gives no evidence for one acceptance criterion",
     gave_up: "gives up, with a Handover",
     needs_input: "asks a human",
     crash_mid: "crashes after doing some work",
@@ -363,13 +364,10 @@ const AIM = (() => {
   const CHANGED = ["src/login.tsx", "src/validate.ts", "tests/login.test.ts", "docs/login.md"];
 
   const OPEN = {
-    gaveUp: "An Attempt that gives up falls through to the next Agent setup, like any failure. A Task run where every Attempt gave up ends as “gave up”, otherwise as “failed”. Is that right?",
+    gaveUp: "An Attempt that gives up or reaches its Limits falls through to the next Agent setup, like any failure. A Task run ends as “gave up” only when every Attempt that ran gave up, as “limit reached” only when every one reached its Limits, otherwise as “failed”. Is that right?",
     needsInput: "An Agent that asks a human ends the Task run at once, without trying the next Agent setup, since only a human can answer. Should another Agent setup ever get the question first?",
-    noHandover: "A crash, a used-up Quota or an invalid answer leaves no Handover. The next Attempt gets the transcript and the list of changed files instead. Should the runner ask some Agent to write a Handover from the transcript?",
     limitHandover: "At a Limit the runner asks the Agent for a Handover before it stops it. That uses a little more than the Limit. Is that acceptable, or should the runner stop at a margin below it?",
-    limitCumulative: "Limits count across all Attempts of one Task run, and a new Task run (after a human answers or raises the Limits) starts from zero. Should they count per Task, or against a total for the whole Plan?",
-    headroom: "The Planner sets Limits as the first Agent setup's Estimate times a headroom factor, and the money Limit from the dearest Agent setup that costs money (API or paid extra usage). Limits count across every Attempt of a Task run, so one failed Attempt plus a fallback often passes them. Should the headroom cover fallbacks, should Limits count per Attempt, and what should the factor be?",
-    cancelled: "Cancelled is an outcome the ADRs do not list (done, needs input, gave up, limit reached, failed). Add it?",
+    headroom: "Each Attempt's Limits are its own Estimate times one headroom factor, and paid extra usage on a subscription counts against the money Limit like API use. Is one factor right for time, tokens, money and Quota, and what should it be?",
     interrupted: "After a crash of AIM itself nobody gets a result, the record on disk just says interrupted. Who notices, and when?",
     resumeFallback: "A resumed session that fails falls through to the rest of the prioritized Agent setups, with the Handover. Is that right?",
     plannerExclude: "The Planner leaves out an API Agent setup whose estimated cost is above a money Limit the Task overrides. Is that the right test for “too expensive”?",
@@ -378,8 +376,7 @@ const AIM = (() => {
     calibration: "Corrections are kept per Account, model and effort, as the average of the old factor and the latest ratio of tokens used to tokens estimated. Is tokens the right measure, and should older Attempts fade out?",
     blocked: "A Task whose dependency did not finish never starts. Should the Executor tell the Planner, so it can plan again?",
     startingPoint: "A Task that waits for others gets its Environment from the same Starting point as they did, so it lacks their work. Where should its Starting point come from, and who merges work done side by side?",
-    acceptance: "A Task counts as done when the Agent says so and its answer fits the schema. Nothing checks the Ticket's acceptance criteria. Should the Agent prove them, or another Agent or an automatic check confirm them?",
-    startOverCap: "An Agent may start over a few times per Attempt (a setting). Should the cap count per Attempt, per Task run or per Task?",
+    acceptance: "The runner checks that every acceptance criterion has evidence, not that the evidence is true. Should another Agent or an automatic check confirm it before the Task counts as done?",
     envLoad: "The Sandbox adapters turn load into one figure so the Executor can compare a folder, a container and a VM. What does the figure measure, and is it fair across kinds of Sandbox?",
     envWait: "When every matching Environment setup is full, the Task waits for room and the critical path can slip. The Executor does not plan again. Should it?",
     harnessInstall: "The Harness adapter installs a missing Harness in the Sandbox before the first Attempt there. How long may that take, is it kept for later Tasks, and how are versions pinned?",
@@ -477,22 +474,22 @@ const AIM = (() => {
       keep.sort((x, y) => { const p = info(x), q = info(y); return p.score - q.score || p.usd - q.usd || p.min - q.min; });
       order = keep;
     }
-    const h = w.settings.headroom;
-    let limits, from;
-    if (task.plan.limits) { limits = clone(task.plan.limits); from = "set on the Task"; }
-    else if (order.length) {
-      const first = estimateOf(w, order[0], cal);
-      const sub = order.map((e) => estimateOf(w, e, cal)).find((x) => x.q > 0);
-      // Money counts API use and a subscription's paid extra usage alike.
-      const dearest = Math.max(0, ...order.map((e) => { const s = byId(e.id), a = accountOf(w, s); return a.billing === "api" || a.extraUsd ? costOf(s, estimateOf(w, e, cal).k) : 0; }));
-      limits = {
-        minutes: Math.ceil(first.min * h), ktokens: Math.ceil(first.k * h),
-        dollars: dearest ? Math.ceil(dearest * h * 2) / 2 : 0,
-        quotaShare: sub ? Math.min(100, Math.ceil(sub.q * h)) : 0,
-      };
-      from = `the first **Estimate** ×${h}`;
-    } else { limits = { minutes: 30, ktokens: 300, dollars: 0, quotaShare: 0 }; from = "a default, with no **Agent setups**"; }
-    return { order, excluded, dropped, limits, limitsFrom: from };
+    const limitsOf = Object.fromEntries(order.map((e) => [e.id, limitsFor(w, e, cal, task.plan.limits)]));
+    return { order, excluded, dropped, limitsOf, limitsFrom: task.plan.limits ? "set on the **Task**, the same for every **Attempt**" : `each **Attempt**'s own **Estimate** ×${w.settings.headroom}` };
+  }
+
+  // The Limits of one Attempt: its own Estimate with headroom, unless the Task sets them.
+  function limitsFor(w, e, cal, override) {
+    if (override) return clone(override);
+    const s = w.setups.find((x) => x.id === e.id), a = accountOf(w, s);
+    const est = estimateOf(w, e, cal), h = w.settings.headroom;
+    // Money counts API use and a subscription's paid extra usage alike.
+    const usd = a.billing === "api" || a.extraUsd ? costOf(s, est.k) : 0;
+    return {
+      minutes: Math.ceil(est.min * h), ktokens: Math.ceil(est.k * h),
+      dollars: usd ? Math.ceil(usd * h * 2) / 2 : 0,
+      quotaShare: est.q ? Math.min(100, Math.ceil(est.q * h)) : 0,
+    };
   }
 
   // The Planner's check of the selected Tickets. Any problem means no Plan.
@@ -630,9 +627,9 @@ const AIM = (() => {
       const detail = [
         `**Instructions**: the goal “${x.goal}” and the acceptance criteria “${x.criteria}”, as written in the **Ticket**`,
         `**Requirements**: ${reqText(x.req)}`,
-        `**Limits** (${p.limitsFrom}): ${limitsText(p.limits)}`,
+        `**Limits**: ${p.limitsFrom}`,
         `output schema: ${x.schema}`,
-        ...p.order.map((e, i) => { const s = byId(e.id); return `${i + 1}. ${lab(s)}, **Estimate**: ${estimateText(accountOf(w, s), estimateOf(w, e, cal))}`; }),
+        ...p.order.map((e, i) => { const s = byId(e.id); return `${i + 1}. ${lab(s)}, **Estimate**: ${estimateText(accountOf(w, s), estimateOf(w, e, cal))}. **Limits**: ${limitsText(p.limitsOf[e.id])}`; }),
       ];
       if (!p.order.length) detail.push("no **Agent setups** at all");
       for (const id of p.dropped) detail.push(`left out ${lab(byId(id))}: not in the live list`);
@@ -705,7 +702,7 @@ const AIM = (() => {
       results.endState = w.accounts.map((a) => ({ name: a.name, text: quotaText(a, acct[a.id].real, acct[a.id].reset) + (acct[a.id].extraUsed ? `, ${money(acct[a.id].extraUsed)} of paid extra usage spent` : "") }));
       results.calibration = Object.entries(cal).map(([k, v]) => ({ key: k, factor: v }));
       results.critical = !C ? null : { path: critical.map((it) => it.title), end: round(C.end) };
-      return { steps, runs, open: [...openUsed].filter(Boolean).map((k) => OPEN[k]), results };
+      return { steps, runs, open: [...openUsed].map((k) => OPEN[k]).filter(Boolean), results };
     }
 
     // The Executor picks the Environment setup for a Task and gets an Environment from it.
@@ -759,7 +756,7 @@ const AIM = (() => {
 
     function runTask(task, plan, c, env) {
       const sc = task.sc;
-      let ctx = { runNo: 0, handover: null, resume: null, answer: null, followUp: false, reason: null, limits: clone(plan.limits), env };
+      let ctx = { runNo: 0, handover: null, resume: null, answer: null, followUp: false, reason: null, limitScale: 1, env };
       for (;;) {
         ctx.runNo++;
         const r = taskRun(task, plan.order, ctx, allowedWait(c), c);
@@ -775,10 +772,9 @@ const AIM = (() => {
             say("Executor", "Human", `passes on the **Agent**'s question: “${r.question}”`);
             say("Human", "Executor", `answers: “${sc.answer}”`, "human");
           } else {
-            say("Executor", "Human", `tells the human the **Task** stopped at a **Limit** (${r.limitHit}) and asks whether to raise it`);
-            const L = ctx.limits;
-            L.minutes *= 2; L.dollars *= 2; L.ktokens *= 2; L.quotaShare = Math.min(100, L.quotaShare * 2);
-            say("Human", "Executor", `doubles the **Limits** to ${limitsText(L)}`, "human");
+            say("Executor", "Human", `tells the human every **Attempt** stopped at its **Limits** (last: ${r.limitHit}) and asks whether to raise them`);
+            ctx.limitScale *= 2;
+            say("Human", "Executor", `doubles the **Limits** of every **Attempt**`, "human");
           }
           const wantResume = sc.continuation === "resume";
           if (wantResume && !r.resumeHandle) {
@@ -800,7 +796,7 @@ const AIM = (() => {
 
     function taskRun(task, order, ctx, waitAllowed, c) {
       const sc = task.sc;
-      const L = ctx.limits;
+      const scaleL = (L) => ({ minutes: L.minutes * ctx.limitScale, dollars: L.dollars * ctx.limitScale, ktokens: L.ktokens * ctx.limitScale, quotaShare: Math.min(100, L.quotaShare * ctx.limitScale) });
       const envSetup = ctx.env.setup;
       const runTitle = `Task run ${ctx.runNo} for Task “${task.title}”`;
       head(runTitle, 3);
@@ -808,9 +804,9 @@ const AIM = (() => {
         ? [order.find((e) => e.id === ctx.resume.setupId) || { id: ctx.resume.setupId, estMin: 10, estK: 100, estQuota: 4 }, ...order.filter((e) => e.id !== ctx.resume.setupId)]
         : order.slice();
       const detail = [
-        `**Instructions**: the **Ticket**'s goal and acceptance criteria as written, inside AIM's parts on how to report back (outcome, question, **Handover** and answer)${ctx.handover ? " and how to go on from the earlier **Handover**" : ""}${ctx.answer ? `, plus the human's answer “${ctx.answer}”` : ""}`,
+        `**Instructions**: the **Ticket**'s goal and acceptance criteria as written, inside AIM's parts on how to report back (outcome, question, **Handover**, answer and evidence for each acceptance criterion)${ctx.handover ? " and how to go on from the earlier **Handover**" : ""}${ctx.answer ? `, plus the human's answer “${ctx.answer}”` : ""}`,
         `output schema: ${task.schema}`,
-        `**Limits**: ${limitsText(L)}`,
+        `**Limits** for each **Attempt**: ${ctx.limitScale > 1 ? `the planned ones ×${ctx.limitScale}` : "as planned"}`,
         `prioritized **Agent setups**, each with its **Estimate**: ${entries.length ? entries.map((e, i) => { const s = byId(e.id); return `${i + 1}. ${lab(s)} (${estimateText(accountOf(w, s), { ...estimateOf(w, e, {}), f: 1 })})`; }).join("; ") : "none"}`,
         `allowed wait for **Quota** to reset: ${waitAllowed} min${waitAllowed === 0 ? (c.slack === 0 ? " (on the critical path)" : " (the slack is used up)") : ""}`,
         `the **Environment** ${ctx.env.name}, in the **Environment setup** ${envSetup.name}`,
@@ -826,7 +822,7 @@ const AIM = (() => {
       const used = { min: 0, k: 0, usd: 0, share: 0 };
       const attempts = [];
       let curEnv = ctx.env.name, freshNo = 0, prev = null, outcome = null;
-      let handover = ctx.handover, question = null, resumeHandle = null, answer = null, limitHit = null, lastHarness = null;
+      let handover = ctx.handover, question = null, resumeHandle = null, answer = null, limitHit = null, lastHarness = null, lastLimitResume = null;
       let ranAny = false;
       const runStart = now;
       let waitLeft = waitAllowed;
@@ -851,6 +847,8 @@ const AIM = (() => {
         let script = clone(sc.attempts[s.id] || { behavior: "done", minutes: e.estMin, ktokens: e.estK, quotaUse: e.estQuota, startOvers: 0 });
         if (ctx.followUp) script = { behavior: sc.followUp, minutes: 10, ktokens: 100, quotaUse: 4, startOvers: 0 };
         const rawEst = ctx.followUp ? { ...e, estMin: 10, estK: 100, estQuota: 4 } : e;
+        const L = scaleL(limitsFor(w, rawEst, cal, task.plan.limits));
+        const au = { min: 0, k: 0, usd: 0, share: 0 };
 
         if (!liveNow.includes(s)) {
           note(`This **Agent setup** is not in the live list right now${s.livePlan ? ", though it was when the **Planner** planned" : ""}. The runner records an unavailable **Attempt** and moves on.`);
@@ -934,7 +932,6 @@ const AIM = (() => {
           const from = continuing
             ? ((prev && prev.didWork ? prev.handover : ctx.handover) ? "the **Handover** and the changed files" : "the transcript of the failed **Attempt** and the changed files (there is no **Handover**)")
             : null;
-          if (continuing && from.includes("transcript")) openUsed.add("noHandover");
           say("Agent runner", "Harness adapter",
             `starts an **Agent** with this **Agent setup** in **Environment** ${curEnv}, with the **Instructions**${continuing ? `. They add: read ${from} critically, weigh them rather than follow them, inspect the **Environment**, and go on or start over` : ""}`);
           say("Harness adapter", "Agent", `runs the ${s.harness} CLI headless in ${curEnv}. The **Provider** ${a.provider} serves ${s.model} at ${s.effort} effort, through the **Account** ${a.name} with the ${kindText(a)} **Account kind**`);
@@ -964,8 +961,7 @@ const AIM = (() => {
         for (; startOvers > 0; startOvers--) {
           const part = scale(u, 0.25);
           say("Agent", "Agent", `works in ${curEnv}`);
-          tick(part.min); spend(a, part); sumUsage(used, part);
-          openUsed.add("startOverCap");
+          tick(part.min); spend(a, part); sumUsage(used, part); sumUsage(au, part);
           if (at.startOvers >= maxStart) {
             say("Agent", "Agent runner", "asks to start over again", "ret");
             note(`The cap of ${maxStart} start-overs per **Attempt** is reached, so the runner says no and the **Agent** goes on in ${curEnv}.`);
@@ -991,7 +987,6 @@ const AIM = (() => {
           say("Agent runner", "Agent", "stops the **Agent** and keeps what it did so far in the **Environment**");
           say("Agent runner", "Disk", "records the **Attempt** as cancelled");
           at.status = "cancelled"; at.why = "the caller cancelled";
-          openUsed.add("cancelled");
           say("Agent runner", "Executor", "the cancelled call ends with outcome cancelled", "ret");
           return { title: runTitle, outcome: "cancelled", attempts, answer: null, handover: null, resumeHandle: null, finalEnv: curEnv, used: usageText(used), lastHarness };
         }
@@ -1020,7 +1015,6 @@ const AIM = (() => {
           say("Harness adapter", "Agent runner", "the **Agent** stopped: **Quota** used up, no **Handover**", "ret");
           at.status = "failed"; at.why = "Quota ran out"; at.usage = usageText(u);
           say("Agent runner", "Disk", `records the **Attempt**: status, transcript, cost and the changed files (${changed})`);
-          openUsed.add("noHandover");
           prev = { didWork: true, handover: null };
           continue;
         }
@@ -1029,8 +1023,8 @@ const AIM = (() => {
           note(`The **Quota** of the **Account** ${a.name} runs out partway, so the rest is paid extra usage: ${money(extraPaid)}.`);
         }
 
-        // Limits count across all Attempts of this Task run.
-        const after = { min: used.min + u.min, k: used.k + u.k, usd: used.usd + u.usd, share: used.share + u.share };
+        // Limits count per Attempt.
+        const after = { min: au.min + u.min, k: au.k + u.k, usd: au.usd + u.usd, share: au.share + u.share };
         const over = [
           ["time", after.min / L.minutes, `${round(after.min)} of ${L.minutes} min`],
           ["money", L.dollars ? after.usd / L.dollars : 0, `${money(after.usd)} of ${money(L.dollars)}`],
@@ -1043,16 +1037,16 @@ const AIM = (() => {
           limitHit = `${worst[0]}: ${worst[2]} needed`;
           say("Agent", "Agent", `works in ${curEnv}`);
           tick(u.min); spend(a, u); sumUsage(used, u);
-          say("Agent runner", "Agent", `a **Limit** is reached (${worst[0]}). The runner asks the **Agent** for a **Handover**, then stops it`);
+          say("Agent runner", "Agent", `the **Attempt** reaches a **Limit** (${worst[0]}, ${limitsText(L)}). The runner asks the **Agent** for a **Handover**, then stops it`);
           handover = handoverText(s, "Finish the remaining steps listed in the transcript.");
           say("Agent", "Agent runner", `returns the **Handover**: “${handover}”`, "ret");
           say("Agent runner", "Agent runner", `adds the changed files to the **Handover**: ${changed}`);
-          openUsed.add("limitHandover"); openUsed.add("limitCumulative");
+          openUsed.add("limitHandover");
           at.status = "limit reached"; at.why = limitHit; at.usage = usageText(u);
           say("Agent runner", "Disk", "records the **Attempt**: status, transcript and cost");
-          outcome = "limit reached";
-          resumeHandle = w.harnesses[s.harness].resume ? { handle: `session-${task.id}-${ctx.runNo}-${n}`, setupId: s.id } : null;
-          break;
+          lastLimitResume = w.harnesses[s.harness].resume ? { handle: `session-${task.id}-${ctx.runNo}-${n}`, setupId: s.id } : null;
+          prev = { didWork: true, handover };
+          continue;
         }
 
         say("Agent", "Agent", `works in ${curEnv} for ${round(u.min)} min`);
@@ -1075,16 +1069,28 @@ const AIM = (() => {
           }
         };
 
+        const criteria = task.criteria.split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter(Boolean);
         if (script.behavior === "done") {
           answer = fields.map((x) => `${x}: (from the Agent)`).join(", ");
-          say("Agent", "Harness adapter", `ends with: outcome done, answer {${answer}}`, "ret");
+          say("Agent", "Harness adapter", `ends with: outcome done, answer {${answer}}, and evidence for each acceptance criterion`, "ret", criteria.map((c) => `“${c}”: how the **Agent** checked it`));
           correct();
           say("Harness adapter", "Agent runner", `passes it on, with what the **Attempt** used${u.usd ? " and cost, as the **Harness** reports it" : ""}`, "ret");
-          say("Agent runner", "Agent runner", "checks the answer against the output schema: it fits");
+          say("Agent runner", "Agent runner", `checks the answer against the output schema and that each of the ${criteria.length} acceptance criteria has evidence: it does`);
           at.status = "done"; at.message = "Done. The answer fits the schema.";
           say("Agent runner", "Disk", "records the **Attempt**: status, final message, transcript, cost and changed files");
           outcome = "done"; handover = null;
           break;
+        }
+        if (script.behavior === "no_evidence") {
+          const missing = criteria[criteria.length - 1] || "a criterion";
+          say("Agent", "Harness adapter", `ends with: outcome done, but no evidence for “${missing}”`, "ret");
+          correct();
+          say("Harness adapter", "Agent runner", "passes it on", "ret");
+          say("Agent runner", "Agent runner", "checks that each acceptance criterion has evidence: one has none, so the **Attempt** failed");
+          at.status = "failed"; at.why = `no evidence for “${missing}”`; at.message = "Done (but one criterion is unproven).";
+          say("Agent runner", "Disk", "records the **Attempt**: status, final message, transcript, cost and changed files");
+          prev = { didWork: true, handover: null };
+          continue;
         }
         if (script.behavior === "invalid") {
           const missing = fields[fields.length - 1] || "a field";
@@ -1094,7 +1100,6 @@ const AIM = (() => {
           say("Agent runner", "Agent runner", "checks the answer against the output schema: it does not fit, so the **Attempt** failed");
           at.status = "failed"; at.why = `answer lacks “${missing}”`; at.message = "Done (but the answer is incomplete).";
           say("Agent runner", "Disk", "records the **Attempt**: status, final message, transcript, cost and changed files");
-          openUsed.add("noHandover");
           prev = { didWork: true, handover: null };
           continue;
         }
@@ -1127,7 +1132,6 @@ const AIM = (() => {
           say("Harness adapter", "Agent runner", `the ${s.harness} **Harness** crashed after the **Agent** had changed files. No outcome, so no **Handover**`, "ret");
           at.status = "failed"; at.why = "crashed partway";
           say("Agent runner", "Disk", `records the **Attempt**: status, transcript, cost and the changed files (${changed})`);
-          openUsed.add("noHandover");
           prev = { didWork: true, handover: null };
           continue;
         }
@@ -1135,8 +1139,10 @@ const AIM = (() => {
 
       if (!outcome) {
         const ranStatuses = attempts.filter((x) => !["unavailable", "not enough quota"].includes(x.status)).map((x) => x.status);
-        outcome = ranStatuses.length && ranStatuses.every((x) => x === "gave up") ? "gave up" : "failed";
-        note(`No **Agent setups** are left to try, so the **Task run** ends as ${outcome}.`, ranStatuses.includes("gave up") ? "gaveUp" : null);
+        const all = (st) => ranStatuses.length && ranStatuses.every((x) => x === st);
+        outcome = all("gave up") ? "gave up" : all("limit reached") ? "limit reached" : "failed";
+        if (outcome === "limit reached") resumeHandle = lastLimitResume;
+        note(`No **Agent setups** are left to try, so the **Task run** ends as ${outcome}.`, "gaveUp");
       }
       const r = { title: runTitle, outcome, attempts, answer, handover: outcome === "done" ? null : handover, question, resumeHandle, finalEnv: curEnv, used: usageText(used), limitHit, lastHarness, took: Math.round((now - runStart) / 60000) };
       const rd = [`outcome: ${outcome}`];
@@ -1263,7 +1269,6 @@ const PRESETS = [
   { name: "Ticket for a human selected", desc: "The human adds #14, which is plainly work for the design team. The Planner refuses.", apply: (w) => { tk(w, "#14").selected = true; } },
   { name: "Ticket that is unclear", desc: "#12 is worded so it is not plain whether an Agent or a human should do it. The Planner refuses and asks for it to be refined.", apply: (w) => { tk(w, "#12").who = "unclear"; } },
   { name: "Waits for an open Ticket", desc: "#15 is selected, but it waits for #14, which is open and not selected. The Planner refuses and names it.", apply: (w) => { tk(w, "#15").selected = true; } },
-  { name: "Waits for a closed Ticket", desc: "#11 waits for #10, which is closed and not selected. That counts as done, as in every scenario.", apply: () => {} },
   { name: "Needs macOS", desc: "#13 requires macOS. Only the mac mini VM fits, and Claude Code is installed in it before the first Attempt.", apply: (w) => { tk(w, "#13").req.os = "macos"; } },
   { name: "Harness does not run here", desc: "A Windows VM is added and is the least busy. #13 needs Windows, and #11 lands there too since it is least busy. Claude Code does not run on Windows, so opencode does the work in both.", apply: (w) => { w.hosts.push({ id: "h3", name: "windows box", os: "windows" }); w.envSetups.push({ id: "e4", name: "windows VM", host: "h3", sandbox: "vm", engine: "hyper-v", os: "windows", network: "open", capacity: 1, load: 10, live: true }); tk(w, "#13").req.os = "windows"; } },
   { name: "No Environment setup fits", desc: "#12 needs at least a VM, but the only VM gives macOS while #12 needs Linux. The Executor cannot start it.", apply: (w) => { Object.assign(tk(w, "#12").req, { os: "linux", sandbox: "vm" }); } },
@@ -1274,27 +1279,27 @@ const PRESETS = [
   { name: "Task with slack waits for a reset", desc: "Codex is first for the docs, which have 35 min slack. Its window resets in 20 min, so the runner waits for it.", apply: (w) => { acc(w, "a2").windows[0].resetsAt = "2026-12-31T09:40"; first(w, "#13", { id: "s2", estMin: 15, estK: 200, estQuota: 6 }); } },
   { name: "Reset later than the slack", desc: "As above, but the window resets at 11:00, later than the slack allows. Codex is skipped.", apply: (w) => { first(w, "#13", { id: "s2", estMin: 15, estK: 200, estQuota: 6 }); } },
   { name: "Quota drifted since planning", desc: "The Planner saw 60% on the Anthropic subscription. Other work left 12% by run time: after the 5% margin the 10% Estimate does not fit.", apply: (w) => { acc(w, "a1").windows[0].leftRun = 12; } },
-  { name: "Quota runs out mid-Attempt", desc: "18% is left, so the 10% Estimate fits. The work really needs 20%, and the Agent stops partway with no Handover.", apply: (w) => { limits(w, "#11", {}); acc(w, "a1").windows[0].leftRun = 18; att(w, "#11", "s1", { quotaUse: 20 }); } },
+  { name: "Quota runs out mid-Attempt", desc: "18% is left, so the 10% Estimate fits. The work really needs 20%, and the Agent stops partway with no Handover.", apply: (w) => { acc(w, "a1").windows[0].leftRun = 18; att(w, "#11", "s1", { quotaUse: 20 }); } },
   { name: "Paid extra usage covers it", desc: "As above, but the subscription allows $5 of paid extra usage, so the Agent finishes and the rest is billed.", apply: (w) => { acc(w, "a1").windows[0].leftRun = 18; acc(w, "a1").extraUsd = 5; att(w, "#11", "s1", { quotaUse: 20, ktokens: 600 }); } },
   { name: "Estimates corrected after an Attempt", desc: "The login form takes twice the tokens Claude Code's Estimate said. Its Estimates are corrected, and the docs Task sees the larger Estimate.", apply: (w) => { att(w, "#11", "s1", { quotaUse: 20, ktokens: 600, minutes: 35 }); } },
   { name: "Estimated Quota is wrong", desc: "The Anthropic subscription reports nothing, so the runner estimates 60% left. Really only 5% is left.", apply: (w) => { const a = acc(w, "a1"); a.known = "estimated"; a.windows[0].leftRun = 5; } },
   { name: "Quota not known", desc: "No figures and no estimate. The runner cannot check the Estimate and starts anyway.", apply: (w) => { acc(w, "a1").known = "unknown"; } },
   { name: "API money too low", desc: "The Anthropic API key has $2 left before its cap and a $1 margin. The tests need about $2.16, so opencode is skipped there.", apply: (w) => { acc(w, "a3").moneyRun = 2; } },
   { name: "API cap resets in time", desc: "The docs use the Anthropic API key, which has $1 left. Its cap resets at 09:40, within the docs' slack, so the runner waits.", apply: (w) => { const a = acc(w, "a3"); a.moneyRun = 1; a.capResetsAt = "2026-12-31T09:40"; tk(w, "#13").plan.order = [{ id: "s3", estMin: 15, estK: 200, estQuota: 0 }]; tk(w, "#12").plan.order = [{ id: "s1", estMin: 50, estK: 400, estQuota: 15 }]; } },
-  { name: "Crash, next Agent starts over", desc: "Claude Code crashes after changing files. opencode reads the transcript and the changed files, and starts over in a fresh Environment.", apply: (w) => { limits(w, "#11", {}); att(w, "#11", "s1", { behavior: "crash_mid" }); att(w, "#11", "s3", { startOvers: 1 }); } },
-  { name: "Gave up, next Agent goes on", desc: "Claude Code gives up with a Handover. opencode weighs it and goes on in the same Environment.", apply: (w) => { limits(w, "#11", {}); att(w, "#11", "s1", { behavior: "gave_up" }); } },
+  { name: "Crash, next Agent starts over", desc: "Claude Code crashes after changing files. opencode reads the transcript and the changed files, and starts over in a fresh Environment.", apply: (w) => { att(w, "#11", "s1", { behavior: "crash_mid" }); att(w, "#11", "s3", { startOvers: 1 }); } },
+  { name: "Gave up, next Agent goes on", desc: "Claude Code gives up with a Handover. opencode weighs it and goes on in the same Environment.", apply: (w) => { att(w, "#11", "s1", { behavior: "gave_up" }); } },
   { name: "Agent starts over mid-work", desc: "Claude Code finds its approach leads nowhere and starts over twice, each time in a fresh Environment.", apply: (w) => att(w, "#11", "s1", { startOvers: 2 }) },
   { name: "Start-over cap reached", desc: "Claude Code wants to start over five times. The cap of 3 per Attempt stops it, and it goes on where it is.", apply: (w) => att(w, "#11", "s1", { startOvers: 5 }) },
-  { name: "Answer does not fit the schema", desc: "Claude Code says done but leaves out a field. The runner counts it as failed.", apply: (w) => { limits(w, "#11", {}); att(w, "#11", "s1", { behavior: "invalid" }); } },
+  { name: "Answer does not fit the schema", desc: "Claude Code says done but leaves out a field. The runner counts it as failed.", apply: (w) => { att(w, "#11", "s1", { behavior: "invalid" }); } },
   { name: "Agent asks a human, resumed", desc: "Claude Code asks a judgement question. The human answers and the same session resumes.", apply: (w) => att(w, "#11", "s1", { behavior: "needs_input" }) },
   { name: "Agent asks a human, no resume", desc: "opencode asks. It cannot resume, so a new Task run goes on from the Handover.", apply: (w) => { const t = tk(w, "#11"); t.plan.order = [t.plan.order[1], t.plan.order[0]]; att(w, "#11", "s3", { behavior: "needs_input" }); } },
-  { name: "Limit reached, human raises it", desc: "The Task overrides its time Limit to 30 min and the work needs 50. The human doubles the Limits and the session resumes.", apply: (w) => { limits(w, "#11", { minutes: 30 }); att(w, "#11", "s1", { minutes: 50 }); } },
-  { name: "Limit reached, Task stops", desc: "As above, but the caller stops. Nothing that waits for the login form starts.", apply: (w) => { limits(w, "#11", { minutes: 30 }); att(w, "#11", "s1", { minutes: 50 }); tk(w, "#11").sc.limitPolicy = "stop"; } },
-  { name: "Runaway stopped by headroom", desc: "No override: the Limit is the 20 min Estimate ×2. The Agent runs on for 90 min, so it is stopped at 40.", apply: (w) => { att(w, "#11", "s1", { minutes: 90 }); tk(w, "#11").sc.limitPolicy = "stop"; } },
-  { name: "Fallback passes the headroom Limit", desc: "No override. Claude Code gives up after its 20 min Estimate, and opencode needs its 25. Together they pass the 40 min Limit (20 × 2), so the Task run stops.", apply: (w) => { att(w, "#11", "s1", { behavior: "gave_up" }); tk(w, "#11").sc.limitPolicy = "stop"; } },
-  { name: "Limits count across Attempts", desc: "Claude Code gives up after 40 min. opencode needs 30 more, which passes the 60 min Limit.", apply: (w) => { limits(w, "#11", {}); att(w, "#11", "s1", { behavior: "gave_up", minutes: 40 }); att(w, "#11", "s3", { minutes: 30 }); tk(w, "#11").sc.limitPolicy = "stop"; } },
+  { name: "Limit reached, next Agent goes on", desc: "Claude Code runs on for 90 min against its 40 min Limit (its 20 min Estimate ×2). It hands over at 40, and opencode, with Limits of its own, finishes.", apply: (w) => att(w, "#11", "s1", { minutes: 90 }) },
+  { name: "Limit reached, human raises it", desc: "Only Claude Code may do the login form. It needs 50 min against its 40 min Limit, so the Task run ends at the Limit. The human doubles the Limits and the session resumes.", apply: (w) => { tk(w, "#11").plan.order = [tk(w, "#11").plan.order[0]]; att(w, "#11", "s1", { minutes: 50 }); } },
+  { name: "Limit reached, Task stops", desc: "As above, but the caller stops. Nothing that waits for the login form starts.", apply: (w) => { tk(w, "#11").plan.order = [tk(w, "#11").plan.order[0]]; att(w, "#11", "s1", { minutes: 50 }); tk(w, "#11").sc.limitPolicy = "stop"; } },
+  { name: "Every Attempt reaches its Limits", desc: "Both Agents run past their Limits and hand over. The Task run ends as limit reached, and the caller stops.", apply: (w) => { const t = tk(w, "#11"); t.plan.order = t.plan.order.slice(0, 2); att(w, "#11", "s1", { minutes: 90 }); att(w, "#11", "s3", { minutes: 90 }); t.sc.limitPolicy = "stop"; } },
+  { name: "Done without evidence", desc: "Claude Code says done but gives no evidence for one acceptance criterion. The runner counts the Attempt as failed and opencode finishes.", apply: (w) => att(w, "#11", "s1", { behavior: "no_evidence" }) },
   { name: "Every Attempt fails", desc: "Authentication error, Harness crash, then an Agent that gives up. The login form is not done and nothing after it starts.", apply: (w) => { att(w, "#11", "s1", { behavior: "auth_error" }); att(w, "#11", "s3", { behavior: "crash_start" }); att(w, "#11", "s4", { behavior: "gave_up" }); } },
-  { name: "Every Attempt gives up", desc: "Both Agents give up, so the Task run ends as gave up, not failed.", apply: (w) => { limits(w, "#11", {}); const t = tk(w, "#11"); t.plan.order = t.plan.order.slice(0, 2); att(w, "#11", "s1", { behavior: "gave_up" }); att(w, "#11", "s3", { behavior: "gave_up" }); } },
+  { name: "Every Attempt gives up", desc: "Both Agents give up, so the Task run ends as gave up, not failed.", apply: (w) => { const t = tk(w, "#11"); t.plan.order = t.plan.order.slice(0, 2); att(w, "#11", "s1", { behavior: "gave_up" }); att(w, "#11", "s3", { behavior: "gave_up" }); } },
   { name: "AIM process dies", desc: "AIM crashes in the middle of the first Attempt. Only the record on disk is left, and nothing more starts.", apply: (w) => { tk(w, "#11").sc.interrupt = { kind: "process", at: 1 }; } },
   { name: "Caller cancels", desc: "The Executor cancels the Task run while Claude Code works.", apply: (w) => { tk(w, "#11").sc.interrupt = { kind: "cancel", at: 1 }; } },
   { name: "Planner orders and leaves out", desc: "The Planner orders four Agent setups by their Estimates and the Quota it saw, and leaves out one that would cost more than a $1 money Limit set on the Task.", apply: (w) => { const t = tk(w, "#11"); t.plan.mode = "planner"; t.plan.order = [{ id: "s4", estMin: 30, estK: 350, estQuota: 0 }, { id: "s3", estMin: 25, estK: 300, estQuota: 0 }, { id: "s2", estMin: 20, estK: 300, estQuota: 10 }, { id: "s1", estMin: 20, estK: 300, estQuota: 10 }]; limits(w, "#11", { dollars: 1 }); } },
@@ -1383,7 +1388,7 @@ function renderTickets() {
       const L = t.plan.limits;
       const limitsUi = L
         ? `<div class="row">${inp(`${p}.plan.limits.minutes`, "number")} min ${inp(`${p}.plan.limits.dollars`, "number")} $ ${inp(`${p}.plan.limits.ktokens`, "number")}k tokens ${inp(`${p}.plan.limits.quotaShare`, "number")}% ${btn("clearLimits", idx, "use the Planner's")}</div>`
-        : `<div class="row sub">${esc(`${planned.limits.minutes} min, $${planned.limits.dollars}, ${planned.limits.ktokens}k tokens, ${planned.limits.quotaShare}% of a subscription's Quota`)} ${btn("overrideLimits", idx, "override")}</div>`;
+        : `<div class="sub">${planned.order.map((e) => esc(`${lab(setupOf(e.id)).split(" · ")[0]} ${setupOf(e.id).model}: ${planned.limitsOf[e.id].minutes} min, $${planned.limitsOf[e.id].dollars}, ${planned.limitsOf[e.id].ktokens}k tokens, ${planned.limitsOf[e.id].quotaShare}%`)).join("<br>")} ${btn("overrideLimits", idx, "override")}</div>`;
       task = `<div class="listing" style="margin-top:8px;padding:8px;border-radius:6px">
         <span class="label">${md("The **Task**: the **Planner**'s choices")}</span>
         <div class="grid2"><div>
@@ -1391,7 +1396,7 @@ function renderTickets() {
             ${sel(`${p}.plan.mode`, [["manual", "Order set by hand"], ["planner", "Let the Planner order and leave out"]])}
             <ol class="prio">${prio || '<li class="muted">none</li>'}</ol>${add}</div>
         </div><div>
-          <div class="field"><span class="label">${md("**Limits** for each **Task run**")}</span>${limitsUi}</div>
+          <div class="field"><span class="label">${md("**Limits** for each **Attempt**")}</span>${limitsUi}</div>
           <div class="field"><span class="label">Output schema (comma-separated fields)</span>${inp(`${p}.schema`, "text", 'style="width:100%"')}</div>
         </div></div></div>`;
     }
@@ -1436,7 +1441,7 @@ function renderAccounts() {
         <label>left when planned ${inp(`${p}.moneyPlan`, "number")} $</label>
         <label>left at run time ${inp(`${p}.moneyRun`, "number")} $</label>
         <label>resets at ${inp(`${p}.capResetsAt`, "datetime-local")}</label>
-        <label>safety margin ${inp(`${p}.buffer`, "number")} $</label>` : '<span class="muted">No cap: money left is not a limit, only the Limits of each Task run are.</span>'}</div>`;
+        <label>safety margin ${inp(`${p}.buffer`, "number")} $</label>` : '<span class="muted">No cap: money left is not a limit, only the Limits of each Attempt are.</span>'}</div>`;
     }
     return `<div class="card">
       <div class="row"><b>${md("**Account**")}</b> ${inp(`${p}.name`, "text", 'style="width:200px"')}
@@ -1601,7 +1606,7 @@ const ACTIONS = {
       sc: { attempts: {}, interrupt: { kind: "none", at: 1 }, answer: "Go with the simplest option.", continuation: "resume", followUp: "done", limitPolicy: "raise" } });
   },
   removeTicket: (i) => { world.tickets.splice(i, 1); },
-  overrideLimits: (i) => { world.tickets[i].plan.limits = AIM.planTask(world, world.tickets[i], world.calibration).limits; },
+  overrideLimits: (i) => { const p = AIM.planTask(world, world.tickets[i], world.calibration); const first = p.order[0]; world.tickets[i].plan.limits = first ? p.limitsOf[first.id] : { minutes: 30, dollars: 1, ktokens: 300, quotaShare: 10 }; },
   clearLimits: (i) => { world.tickets[i].plan.limits = null; },
   addAccount: (kind) => {
     world.accounts.push({ id: newId("a", world.accounts), name: kind === "api" ? "New API key" : "New subscription", provider: "Anthropic", billing: kind, known: "reported", buffer: kind === "api" ? 1 : 5, extraUsd: 0,

@@ -29,8 +29,8 @@ mindmapDiagram {
 **** Estimate
 **** Requirements
 **** Task run
-***** Limits
 ***** Attempt
+****** Limits
 ***** Handover
 ** Planner <<part>>
 ** Executor <<part>>

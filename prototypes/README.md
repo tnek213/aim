@@ -12,7 +12,8 @@ and the notes in `dev/deep-dives/`. See the "This branch" section of
   steps at the bottom, a sequence diagram in text. Bold words are glossary
   terms, with their definition on hover.
 - `check.prototype.mjs`: runs every guided scenario in Node and checks that the
-  page's glossary matches `GLOSSARY.md`. Run it after every change:
+  page's glossary matches `GLOSSARY.md`. The repo's `check` runs it, and so
+  does the pre-push hook. Run it after every change:
   `node prototypes/check.prototype.mjs`. Add `--sync` to copy the glossary into
   the page, and `--steps "Happy path"` to print one scenario's steps.
 - `agent-runner-terms.prototype.puml`: a mind map of the terms, where a term

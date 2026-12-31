@@ -10,8 +10,8 @@ Cost and **Quota** span many tickets, which is why the **Planner** sets
 
 - Should a plan have limits of its own, such as a total cost or a share of an
   **Account**'s quota for the whole effort?
-- How does the Planner split such a total into the limits of each **Task
-  run**?
+- How does the Planner split such a total into the limits of each
+  **Attempt**?
 
 ## What a ticket looks like
 

@@ -124,7 +124,7 @@ package "Work" {
     * plan_id : bigint <<FK>>
     * ticket_id : bigint <<FK>>
     * instructions_id : bigint <<FK>>
-    * limits_id : bigint <<FK>>
+    limits_id : bigint <<FK>>
     * output_schema : jsonb
   }
   entity requirements as "requirements\n<i>Requirements</i>" {
@@ -144,6 +144,7 @@ package "Work" {
     * ktokens : numeric
     usd : numeric
     quota_percent : numeric
+    * limits_id : bigint <<FK>>
     ..
     unique (task_id, priority)
   }
@@ -165,7 +166,7 @@ package "Work" {
     --
     * task_id : bigint <<FK>>
     * run_no : int
-    * limits_id : bigint <<FK>>
+    * limits_factor : numeric
     extra_instructions_id : bigint <<FK>>
     * environment_id : bigint <<FK>>
     previous_run_id : bigint <<FK>>
@@ -183,6 +184,7 @@ package "Work" {
     * task_run_id : bigint <<FK>>
     * number : int
     * agent_setup_id : bigint <<FK>>
+    * limits_id : bigint <<FK>>
     quota_reading_id : bigint <<FK>>
     environment_id : bigint <<FK>>
     * status : enum(...)
@@ -191,6 +193,7 @@ package "Work" {
     * fresh_starts : int
     agent_session : text
     final_message : text
+    evidence : jsonb
     transcript_path : text
     minutes : numeric
     ktokens : numeric
@@ -263,6 +266,10 @@ note as modules
   The Harness adapters own estimate_correction and harness_os.
   Load is read live by the Sandbox adapters, never stored.
   An <b>Agent</b> exists only while its attempt runs.
+  ..
+  Each estimate has its <b>Limits</b>. A limits_id on a task
+  overrides them for every attempt, and a human who raises
+  them sets the task_run's limits_factor.
 end note
 
 provider ||--o{ account
@@ -283,8 +290,9 @@ tsk ||--o{ estimate
 tsk ||--o| requirements
 agent_setup ||--o{ estimate
 instructions ||--o{ tsk
-limits ||--o{ tsk
-limits ||--o{ task_run
+limits |o--o{ tsk
+limits ||--o{ estimate
+limits ||--o{ attempt
 instructions |o--o{ task_run
 
 tsk ||--o{ task_run

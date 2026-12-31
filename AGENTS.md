@@ -23,7 +23,8 @@ The prototype is a model that is refined along the way. Keep it current: when
 a term, a decision or a rule changes, update in the same commit everything it
 touches: the glossary, an ADR, the prototype page, the diagrams and the
 deep-dive notes. Then run `node prototypes/check.prototype.mjs --sync` and
-render the diagrams again.
+render the diagrams again. `check` runs the prototype check too, so a push
+fails while the page and the glossary disagree or a scenario breaks.
 
 Question the prototype, but do not settle doubts by guessing. When it
 disagrees with the glossary or an ADR, or something in it looks wrong or

@@ -35,6 +35,7 @@ CHECKS = [
     Check("markdown", MARKDOWNLINT, [*MARKDOWNLINT, "--fix"]),
     Check("tests", ["pytest", "--quiet"]),
     Check("docs", ["zensical", "build"]),
+    Check("prototype", ["node", "prototypes/check.prototype.mjs"]),
 ]
 
 

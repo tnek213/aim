@@ -96,10 +96,10 @@ agent setup in the list gets its own attempt.
 _Avoid_: Try, retry
 
 **Limits**:
-What a **Task run** may use before it is stopped: time, money, tokens and a
+What one **Attempt** may use before it is stopped: time, money, tokens and a
 share of a subscription's **Quota**. Not an estimate but a hard stop: the
-**Planner** sets them from the **Estimate** with headroom, so a normal overrun
-passes and a runaway is stopped.
+**Planner** sets them from that attempt's **Estimate** with headroom, so a
+normal overrun passes and a runaway is stopped.
 _Avoid_: Budget
 
 **Environment**:

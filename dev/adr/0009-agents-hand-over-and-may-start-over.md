@@ -6,7 +6,8 @@ sounded like one agent at work, which is what an attempt is.
 
 The **Instructions** carry the **Ticket**'s goal and acceptance criteria as
 written. Nobody rewrites them. AIM wraps them in its own parts: how to report
-back (outcome, question, **Handover** and answer) and, on a later attempt, how
+back (outcome, question, **Handover**, answer and, since ADR 0010, evidence
+for each acceptance criterion) and, on a later attempt, how
 to go on from the earlier work. Anything added later is a new part, not a
 rewrite of the ticket.
 
