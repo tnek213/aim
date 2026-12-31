@@ -35,6 +35,7 @@ mindmapDiagram {
 ** Planner <<part>>
 ** Executor <<part>>
 left side
+** User
 ** Agent
 ** Agent setup
 *** Harness

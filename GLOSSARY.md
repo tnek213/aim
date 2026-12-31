@@ -3,6 +3,14 @@
 AIM (AI Management) runs AI coding agents on tasks and stops where a human
 must decide.
 
+## People
+
+**User**:
+A person who signs in to AIM. Each user has their own **Accounts**, **Agent
+setups**, **Ticket sources** and **Plans**. **Hosts** and **Environment
+setups** may be shared between users.
+_Avoid_: Member, customer
+
 ## Agents
 
 **Agent**:

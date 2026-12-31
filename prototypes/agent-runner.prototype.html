@@ -232,6 +232,10 @@ const AIM = (() => {
   // The glossary is copied from GLOSSARY.md by check.prototype.mjs --sync. Do not edit by hand.
   // glossary:begin
   const GLOSSARY = {
+    "User": [
+      "A person who signs in to AIM. Each user has their own **Accounts**, **Agent setups**, **Ticket sources** and **Plans**. **Hosts** and **Environment setups** may be shared between users.",
+      "Member, customer"
+    ],
     "Agent": [
       "A third-party AI coding tool, started by AIM to carry out work. Never an AIM process.",
       ""
@@ -593,7 +597,7 @@ const AIM = (() => {
     const check = checkTickets(w);
     const offered = w.tickets.filter((x) => x.matchesQuery);
     const added = check.selected.filter((x) => !x.matchesQuery), removed = offered.filter((x) => !x.selected);
-    say("Human", "Planner", `selects **Tickets** for a **Plan**: the query “${w.source.query}” proposes ${offered.length}${added.length ? `, the human adds ${added.map((x) => x.id).join(", ")}` : ""}${removed.length ? `, the human removes ${removed.map((x) => x.id).join(", ")}` : ""}`, "human");
+    say("Human", "Planner", `the **User** selects **Tickets** for a **Plan**: the query “${w.source.query}” proposes ${offered.length}${added.length ? `, the human adds ${added.map((x) => x.id).join(", ")}` : ""}${removed.length ? `, the human removes ${removed.map((x) => x.id).join(", ")}` : ""}`, "human");
     say("Planner", "Ticket source", `reads the selected **Tickets** and those they wait for from the **Ticket source**, the ${w.source.kind === "github" ? "GitHub repository" : "Vikunja project"} ${w.source.location}`);
     say("Ticket source", "Planner", `returns ${check.selected.length} selected **Tickets** and what they wait for`, "ret", w.tickets.filter((x) => x.selected || check.selected.some((y) => y.deps.includes(x.id))).map((x) => `${x.id} “${x.title}”${x.selected ? "" : `, not selected, ${x.closed ? "closed" : "open"}`}`));
     say("Planner", "Planner", "checks every selected **Ticket**: is it plainly work for **Agents**, does it state its goal, acceptance criteria, dependencies and **Requirements**, and is everything it waits for selected or closed?", "call",
