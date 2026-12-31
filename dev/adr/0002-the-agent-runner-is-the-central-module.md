@@ -1,6 +1,6 @@
 # The agent runner is the central module
 
-The agent runner is AIM's central module. Its job is to get an **Agent run**
+The agent runner is AIM's central module. Its job is to get a **Task run**
 done. Planning, workflows, version control and the user interfaces live
 outside it. It is a deep module: a small interface hides harness differences,
 quota lookup, fallback between agent setups, limits, handovers and transcripts.
@@ -10,7 +10,7 @@ a folder without version control.
 The interface is async and typed. It has two operations, both with
 cancellation:
 
-- Run an agent run: given instructions, an output schema as a Pydantic model,
+- Run a task run: given instructions, an output schema as a Pydantic model,
   limits, a prioritized list of agent setups and an environment source. It
   returns a structured result: an outcome (done, needs input, gave up, limit
   reached, failed), the typed answer when done, and a record of every attempt
@@ -32,7 +32,7 @@ the agent. So an agent can ask a human or give up in a structured way, whatever
 the harness.
 
 Each attempt's transcript and status are written to disk as the attempt goes.
-If the process dies, the agent run shows as interrupted. It is not resumed
+If the process dies, the task run shows as interrupted. It is not resumed
 automatically.
 
 ## Seams
@@ -53,5 +53,5 @@ automatically.
 - Calling vendor SDKs or APIs instead of the harness CLIs. Rejected: the
   harnesses bring tools, permissions and subscription billing that an API
   client would have to rebuild.
-- A blocking interface, or start and poll. Rejected: agent runs take hours, so
+- A blocking interface, or start and poll. Rejected: task runs take hours, so
   callers need parallel runs and clean cancellation in one process.

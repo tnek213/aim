@@ -1,6 +1,6 @@
 # Failed attempts fall through to the next agent setup
 
-An agent run is given a prioritized list of agent setups. When an attempt
+A task run is given a prioritized list of agent setups. When an attempt
 fails for any reason, whether the setup is unavailable, out of quota or crashed,
 or the agent worked and failed, the next agent setup gets an attempt. An agent
 setup in the list that is no longer available is recorded as an unavailable

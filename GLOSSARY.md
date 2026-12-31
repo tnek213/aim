@@ -66,7 +66,7 @@ _Avoid_: Workflow, schedule
 What AIM makes of one **Ticket** in a **Plan**: its **Instructions**, its
 **Requirements**, its **Limits** and, in priority order, the **Agent setups**
 that can do it, each with an **Estimate**. It is done through one or more
-**Agent runs**, all in the same **Environment setup**. A ticket that passes the
+**Task runs**, all in the same **Environment setup**. A ticket that passes the
 check is still a ticket until a plan takes it in, so one ticket can be a task
 in several plans.
 
@@ -81,20 +81,22 @@ time, tokens, cost and **Quota** use. Corrected over time by comparing it with
 what **Attempts** really used.
 _Avoid_: Guess, forecast
 
-**Agent run**:
-One request to get a piece of work done by an **Agent**, given **Instructions**,
-**Limits**, the **Environment** to work in and a prioritized list of **Agent
-setups** to try in order. It ends with a structured result that accounts for
-every **Attempt**.
-_Avoid_: Job, dispatch
+**Task run**:
+One go at a **Task**: given its **Instructions**, **Limits**, the
+**Environment** to work in and its **Agent setups** in priority order, it tries
+them one **Attempt** at a time until one succeeds or none are left. It ends
+with a structured result that accounts for every attempt.
+_Avoid_: Agent run, job, dispatch
 
 **Attempt**:
-One **Agent setup** tried within an **Agent run**. When it fails, the next
+One **Agent setup** tried within a **Task run**. It can fail before an
+**Agent** starts, such as when the agent setup is not available or its
+**Quota** is too low, or with what the agent does. When it fails, the next
 agent setup in the list gets its own attempt.
 _Avoid_: Try, retry
 
 **Limits**:
-What an **Agent run** may use before it is stopped: time, money, tokens and a
+What a **Task run** may use before it is stopped: time, money, tokens and a
 share of a subscription's **Quota**. Not an estimate but a hard stop: the
 **Planner** sets them from the **Estimate** with headroom, so a normal overrun
 passes and a runaway is stopped.
@@ -127,17 +129,21 @@ _Avoid_: Isolation, runtime
 
 **Starting point**:
 The files a new **Environment** begins with, such as a copy of a folder. An
-**Agent** that starts over gets a fresh **Environment** from the same starting
-point.
+**Agent** may start over at any time, a few times at most, and then gets a
+fresh **Environment** from the same starting point.
 _Avoid_: Template, base
 
 **Instructions**:
-What an **Agent** is told to do and how to report back.
+What an **Agent** is told: the **Ticket**'s goal and acceptance criteria as
+written, inside AIM's own parts, which say how to report back and, on a later
+**Attempt**, how to go on from a **Handover**.
 _Avoid_: Prompt
 
 **Handover**:
-An **Agent**'s account of what it did and what the next steps are, written so
-another **Agent** can continue the work.
+An **Agent**'s account for the next one: what it did and why, whether its
+approach still looks right, the problems it has and the next step it
+suggests. AIM adds which files changed. The next agent weighs it rather than
+follows it, and may take another way or start over.
 
 **Planner**:
 The part of AIM that makes a **Plan** from the chosen **Tickets**: for each
@@ -148,7 +154,7 @@ time. It judges, and the **Executor** carries the result out.
 **Executor**:
 The part of AIM that carries out a **Plan**: it starts each **Task** once
 what it depends on has finished, works out the critical path
-from the **Estimates**, and starts the **Agent runs**. When a **Task** starts it
+from the **Estimates**, and starts the **Task runs**. When a **Task** starts it
 picks its **Environment setup**: the least busy one with room that meets the
 **Requirements** and where at least one of the **Task**'s **Agent setups** can
 run. It follows rules and never judges.

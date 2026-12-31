@@ -13,7 +13,7 @@ environment setup. Load and free room are only known at run time, so the
 **Executor** picks the environment setup when the task starts. It keeps those
 that meet the requirements, have room and where at least one of the task's
 **Agent setups** can run, then takes the least busy. When every match is full
-the task waits, which can push the critical path. Every **Agent run** of the
+the task waits, which can push the critical path. Every **Task run** of the
 task works in that one environment setup. There is no fallback to another.
 
 How busy an environment setup is gets read in a Sandbox adapter per kind of
@@ -26,7 +26,7 @@ which operating systems its harness runs on and how to install it. An
 **Attempt** whose harness cannot run in the chosen environment is recorded as
 unavailable there, and the next agent setup is tried, as in ADR 0005.
 
-This replaces the Environment source of ADR 0003. An agent run is given the
+This replaces the Environment source of ADR 0003. A task run is given the
 **Environment** to work in, and a fresh one comes from the same environment
 setup's **Starting point**.
 
@@ -35,7 +35,7 @@ setup's **Starting point**.
 - The **Planner** picks the environment setup for each task. Rejected: load
   and free room change by the minute, and the Planner plans ahead.
 - A prioritized list of environment setups per task, like agent setups.
-  Rejected for now: one fallback chain per agent run is enough complexity.
+  Rejected for now: one fallback chain per task run is enough complexity.
 - Each environment setup lists the harnesses it has, and nothing is
   installed. Rejected: it multiplies setups for every harness combination.
 - The first matching environment setup, in a fixed order. Rejected: it

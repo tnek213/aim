@@ -15,7 +15,7 @@ Workflow, which was made from a free-text plan.
 A plan holds only work for agents, so it can run to the end without a human.
 There are no gates in a plan. Work for a human stays a ticket in the tracker,
 and work that builds on it goes in a later plan, once the human has closed
-that ticket. Questions that come up during the work still end an **Agent
+that ticket. Questions that come up during the work still end an **Task
 run** with "needs input".
 
 Before planning, AIM checks every selected ticket. The **Planner** judges

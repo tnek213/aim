@@ -161,7 +161,7 @@ package "Work" {
     * ktokens : numeric
     * quota_share_percent : numeric
   }
-  entity agent_run as "agent_run\n<i>Agent run</i>" {
+  entity task_run as "task_run\n<i>Task run</i>" {
     * id : bigint <<PK>>
     --
     * task_id : bigint <<FK>>
@@ -181,7 +181,7 @@ package "Work" {
   entity attempt as "attempt\n<i>Attempt</i> (one <i>Agent</i> at work)" {
     * id : bigint <<PK>>
     --
-    * agent_run_id : bigint <<FK>>
+    * task_run_id : bigint <<FK>>
     * number : int
     * agent_setup_id : bigint <<FK>>
     quota_reading_id : bigint <<FK>>
@@ -189,6 +189,7 @@ package "Work" {
     * status : enum(...)
     reason : text
     choice : enum(continued, started fresh)
+    * fresh_starts : int
     agent_session : text
     final_message : text
     transcript_path : text
@@ -204,6 +205,7 @@ package "Work" {
     --
     * attempt_id : bigint <<FK>>
     * text : text
+    * changed_files : text[]
   }
 }
 
@@ -256,7 +258,7 @@ note as modules
   ..
   Not stored, since they are parts of AIM and not data:
   <b>Planner</b> writes plan, task, estimate, limits.
-  <b>Executor</b> writes agent_run (allowed wait)
+  <b>Executor</b> writes task_run (allowed wait)
   and picks the environment_setup when a task starts.
   The agent runner writes attempt, handover.
   The Harness adapters own estimate_correction and harness_os.
@@ -283,22 +285,22 @@ tsk ||--o| requirements
 agent_setup ||--o{ estimate
 instructions ||--o{ tsk
 limits ||--o{ tsk
-limits ||--o{ agent_run
-instructions |o--o{ agent_run
+limits ||--o{ task_run
+instructions |o--o{ task_run
 
-tsk ||--o{ agent_run
-agent_run |o--o| agent_run
-agent_run ||--o{ attempt
+tsk ||--o{ task_run
+task_run |o--o| task_run
+task_run ||--o{ attempt
 agent_setup ||--o{ attempt
 quota_reading |o--o{ attempt
 attempt ||--o| handover
-handover |o--o{ agent_run
+handover |o--o{ task_run
 
 host ||--o{ sandbox
 sandbox |o--o{ sandbox
 sandbox ||--o{ environment_setup
 starting_point ||--o{ environment_setup
 environment_setup ||--o{ environment
-environment ||--o{ agent_run
+environment ||--o{ task_run
 environment |o--o{ attempt
 @enduml

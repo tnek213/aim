@@ -17,7 +17,7 @@ Some harnesses offer free models, such as opencode. Free use fits no
 
 Free opencode models report no quota, but they say when the limit is reached.
 That is the estimated case: the **Harness** adapter estimates what is left from
-earlier **Agent runs** and corrects itself each time the limit is hit.
+earlier **Task runs** and corrects itself each time the limit is hit.
 
 - How does an estimate start when there is no history yet?
 - How should a "limit reached" message count in the correction, since it says
