@@ -22,3 +22,19 @@ output schema. Nothing checks the ticket's acceptance criteria yet.
 - Should the agent prove each criterion, such as with tests it ran?
 - Should another agent, or an automatic check, confirm it before the task
   counts as done?
+
+## Limits and fallbacks
+
+The **Planner** sets **Limits** from the first **Agent setup**'s **Estimate**
+with headroom, but they count across every attempt of a task run. One failed
+attempt plus a fallback often passes them, as the prototype shows.
+
+- Should the headroom cover fallbacks, or should limits count per attempt?
+- Paid extra usage on a subscription costs money too. Does it count against the
+  money limit, as the prototype assumes?
+
+## Starting over
+
+- Should the cap on starting over count per attempt, per task run or per task?
+- When an agent starts over, is the old **Environment** worth keeping after the
+  attempt, for the next agent to compare?

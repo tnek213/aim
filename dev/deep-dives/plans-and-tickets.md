@@ -31,3 +31,12 @@ Cost and **Quota** span many tickets, which is why the **Planner** sets
 
 - When a task fails, is the plan changed, or is a new plan made from the same
   selection?
+
+## The planner's own work
+
+- The **Planner** judges whether a ticket is plainly work for agents and
+  orders agent setups. Is it then an **Agent** itself, with its own **Agent
+  setups**, **Limits** and **Quota** use?
+- When one ticket fails the check, should the planner offer to plan the rest,
+  leaving out the failing tickets and what waits for them?
+- What happens when a ticket changes in the tracker after a plan was made?

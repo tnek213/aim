@@ -3,6 +3,35 @@
 AIM (AI Management) will be a CLI, named `aim`, and a web app (Python
 backend, TypeScript and React UI). It is in early development.
 
+## This branch
+
+This is the `architecture` branch, a living design workspace. It is never
+merged into `main` and never gets a pull request. Commit every change here and
+push it. When real work starts on `main`, the user decides what to bring over,
+as new commits.
+
+What it holds:
+
+- `GLOSSARY.md`: the terms.
+- `dev/adr/`: the decisions, from 0002 on.
+- `dev/deep-dives/`: threads left for later, one note per topic, written as
+  things to think about rather than complete lists.
+- `prototypes/`: a prototype of the design and diagrams of the terms. See
+  `prototypes/README.md`.
+
+The prototype is a model that is refined along the way. Keep it current: when
+a term, a decision or a rule changes, update in the same commit everything it
+touches: the glossary, an ADR, the prototype page, the diagrams and the
+deep-dive notes. Then run `node prototypes/check.prototype.mjs --sync` and
+render the diagrams again.
+
+Question the prototype, but do not settle doubts by guessing. When it
+disagrees with the glossary or an ADR, or something in it looks wrong or
+invented, ask the user which is right before changing anything. Its open
+questions are choices nobody has made yet: never turn one into a decision
+without the user. When something is left for later, add it to the matching
+deep-dive note, or start a new one.
+
 ## Dev environment
 
 - Run every tool through its command (`uv`, `ruff`, `pytest`, `check` and the

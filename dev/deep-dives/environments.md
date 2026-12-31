@@ -23,3 +23,21 @@ full.
 
 - Should anything else limit how much runs at once, such as several
   **Agents** sharing one **Account**?
+
+## Picking an environment setup
+
+- The **Executor** takes the least busy fitting environment setup, which can
+  send a **Task** where its first **Agent setup** cannot run. Should the pick
+  favour where the first agent setup runs?
+- What does the load figure measure, so a folder, a container and a virtual
+  machine compare fairly?
+- What does "limited" network access mean in practice?
+
+## Harnesses and tools in a sandbox
+
+- How long may installing a **Harness** take, is it kept for later tasks, and
+  how are versions pinned?
+- Are the tools a task requires installed when needed, like harnesses, or must
+  an environment setup already have them?
+- How does AIM enter a nested **Sandbox**, such as a container in a virtual
+  machine on another **Host**?
