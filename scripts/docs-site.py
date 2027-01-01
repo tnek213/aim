@@ -5,7 +5,8 @@
                             passed, and only when it is missing, empty or a previous build.
 
 The site is zensical.toml over the pages in docs/, with the theme overrides in overrides/ (its
-main.html opens a picture larger on a click). docs/glossary.md takes GLOSSARY.md in. The build
+main.html opens a picture larger on a click). docs/glossary.md takes GLOSSARY.md in, and every
+page gets an abbreviation for each of its terms, so a term shows its meaning on hover. The build
 copies all of them into a temp directory and
 builds there, so nothing in the checkout changes. Before Zensical runs it fails on a page of docs/
 that the nav leaves out, and after Zensical on a page that has the browser fetch anything from
@@ -61,6 +62,11 @@ DOCS = "docs"
 OVERRIDES = "overrides"
 # docs/glossary.md takes it in as a snippet
 GLOSSARY = "GLOSSARY.md"
+# the abbreviations the build makes from the glossary, which every page gets appended
+# (pymdownx.snippets.auto_append in zensical.toml), so each term shows its meaning on hover
+ABBREVIATIONS = ".glossary-abbreviations.md"
+# a term of the glossary: its name in bold with a colon, alone on its line, then its meaning
+TERM = re.compile(r"^\*\*([^*\n]+)\*\*:\n((?:(?!_Avoid_)[^\n]+\n)+)", re.MULTILINE)
 # the file docs-site puts at the top of every site it builds, so only such a directory is replaced
 BUILD_MARKER = ".docs-site"
 PREFIX_ENV = "AIM_DOCS_PREFIX"
@@ -600,6 +606,17 @@ def link_adrs(docs: Path, ref: str) -> list[str]:
     return problems
 
 
+def abbreviations() -> str:
+    """An abbreviation for each term of the glossary and its plural, with its meaning as plain
+    text, so hovering over the term on any page shows what it means."""
+    lines: list[str] = []
+    for match in TERM.finditer((ROOT / GLOSSARY).read_text()):
+        term, meaning = str(match[1]), str(match[2])
+        text = " ".join(meaning.replace("**", "").split())
+        lines += [f"*[{term}]: {text}", f"*[{term}s]: {text}"]
+    return "\n".join(lines) + "\n"
+
+
 class Loads(HTMLParser):
     """What an HTML page has the browser fetch: each URL with its line."""
 
@@ -754,6 +771,7 @@ def build(target: Path | None) -> int:
         _ = shutil.copytree(ROOT / DOCS, project / DOCS)
         _ = shutil.copytree(ROOT / OVERRIDES, project / OVERRIDES)
         _ = shutil.copyfile(ROOT / GLOSSARY, project / GLOSSARY)
+        _ = (project / ABBREVIATIONS).write_text(abbreviations())
         ref = os.environ.get(REF_ENV, "").strip() or "main"
         if report(link_adrs(project / DOCS, ref)):
             return 1

@@ -22,6 +22,8 @@ language = "en"
 custom_dir = "overrides"
 # no fonts from Google Fonts, so a page loads nothing from another host
 font = false
+# the meaning of a glossary term as a tooltip on hover (docs-site)
+features = ["content.tooltips"]
 
 # the first palette follows the system, the toggle steps through light and dark. The colors are
 # custom: docs/assets/stylesheets/theme.css sets them for the schemes default and slate
@@ -65,3 +67,7 @@ pymdownx.superfences.relaxed_headers = true
 # missing file fails the build.
 pymdownx.snippets.base_path = ["."]
 pymdownx.snippets.check_paths = true
+# every glossary term shows its meaning on hover: docs-site writes an abbreviation for each into
+# this file, and abbr and the theme's tooltips show them
+pymdownx.snippets.auto_append = [".glossary-abbreviations.md"]
+abbr = {}

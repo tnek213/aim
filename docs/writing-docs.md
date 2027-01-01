@@ -19,11 +19,15 @@ the ADR's file on GitHub: on the published site the version on `main`, in a
 pull request's preview the version in that pull request. A mention of an ADR
 that does not exist fails the build.
 
-## Bold
+## Glossary terms and bold
+
+Every [glossary](glossary.md) term shows its meaning when you hover over it,
+on every page: the build makes a tooltip for each term and its plural from
+`GLOSSARY.md`. Write a term as the glossary does, such as "Task run", so the
+tooltip finds it.
 
 Bold means "this word is a term with an exact meaning". In prose, make only a
-[glossary](glossary.md) term bold, once per page at its first use, and link it
-to the glossary, as in `[**Task run**](glossary.md)`. Use italics for the rare
+glossary term bold, once per page at its first use. Use italics for the rare
 word that needs emphasis. In a diagram, bold marks only the part the diagram is
 about (below). The glossary itself makes every term bold wherever it is used.
 
