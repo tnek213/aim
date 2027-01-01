@@ -2,8 +2,10 @@
 Attempt, done. Every other path raises PathNotBuilt, naming what it will return."""
 
 import asyncio
-from collections.abc import AsyncIterator
-from typing import cast
+from collections.abc import AsyncIterator, Callable
+from dataclasses import dataclass
+from datetime import datetime
+from typing import TypedDict, cast
 from uuid import uuid4
 
 from pydantic import BaseModel, ValidationError
@@ -23,7 +25,7 @@ from aim.runner._events import (
     TaskRunStatus,
     UsageUpdated,
 )
-from aim.runner._request import Brief, TaskRunRequest, VerifiedBy
+from aim.runner._request import Brief, PlannedSetup, TaskRunRequest, VerifiedBy
 from aim.runner._result import (
     Attempt,
     AttemptStatus,
@@ -38,6 +40,7 @@ from aim.runner._result import (
 from aim.runner._setups import AgentSetup, AvailableAgentSetup, Estimate, Limits, ResumeHandle
 from aim.runner.ports import (
     Activity,
+    AgentSession,
     Clock,
     CouldNotStart,
     Crashed,
@@ -50,10 +53,19 @@ from aim.runner.ports import (
 )
 
 
+class _Stamp(TypedDict):
+    """The fields every event carries."""
+
+    task_run_id: TaskRunId
+    seq: int
+    at: datetime
+
+
 class _Feed[T: BaseModel]:
     """What the runner writes as a Task run goes and its handle reads."""
 
-    def __init__(self) -> None:
+    def __init__(self, task_run_id: TaskRunId) -> None:
+        self.task_run_id: TaskRunId = task_run_id
         self.events: list[TaskRunEvent] = []
         self.status: TaskRunStatus = Running(attempt=None)
         self.result: TaskRunResult[T] | None = None
@@ -61,9 +73,11 @@ class _Feed[T: BaseModel]:
         self.finished: asyncio.Event = asyncio.Event()
         self.changed: asyncio.Condition = asyncio.Condition()
 
-    async def emit(self, event: TaskRunEvent) -> None:
+    async def emit(self, at: datetime, make: Callable[[_Stamp], TaskRunEvent]) -> None:
+        """Adds the event `make` builds, numbered in order."""
         async with self.changed:
-            self.events.append(event)
+            stamp = _Stamp(task_run_id=self.task_run_id, seq=len(self.events), at=at)
+            self.events.append(make(stamp))
             self.changed.notify_all()
 
     async def end(self, result: TaskRunResult[T]) -> None:
@@ -84,13 +98,12 @@ class _Feed[T: BaseModel]:
 class TaskRun[T: BaseModel]:
     """The handle to one Task run, returned by AgentRunner.start() at once (ADR 0014)."""
 
-    def __init__(self, task_run_id: TaskRunId, feed: _Feed[T]) -> None:
-        self._id: TaskRunId = task_run_id
+    def __init__(self, feed: _Feed[T]) -> None:
         self._feed: _Feed[T] = feed
 
     @property
     def id(self) -> TaskRunId:
-        return self._id
+        return self._feed.task_run_id
 
     @property
     def status(self) -> TaskRunStatus:
@@ -126,162 +139,160 @@ class TaskRun[T: BaseModel]:
         return self._feed.result
 
 
+@dataclass(frozen=True)
+class _Ports:
+    harness: Harness
+    environments: Environments
+    records: RecordStore
+    clock: Clock
+
+
 class AgentRunner:
     """Gets a Task run done (ADR 0002). Each front end builds one with its adapters."""
 
     def __init__(
         self, *, harness: Harness, environments: Environments, records: RecordStore, clock: Clock
     ) -> None:
-        self._harness: Harness = harness
-        self._environments: Environments = environments
-        self._records: RecordStore = records
-        self._clock: Clock = clock
+        self._ports: _Ports = _Ports(harness, environments, records, clock)
         self._running: set[asyncio.Task[None]] = set()
 
     async def list_agent_setups(self) -> list[AvailableAgentSetup]:
-        return await self._harness.list_agent_setups()
+        return await self._ports.harness.list_agent_setups()
 
     async def corrected_estimate(self, setup: AgentSetup, estimate: Estimate) -> Estimate:
         """For the Planner, which never reaches the Harness port itself (ADR 0014)."""
-        return await self._harness.corrected_estimate(setup, estimate)
+        return await self._ports.harness.corrected_estimate(setup, estimate)
 
     def start[T: BaseModel](self, request: TaskRunRequest[T]) -> TaskRun[T]:
         """Checks the request and starts the Task run. Call it with an event loop running."""
         if not request.agent_setups:
             raise InvalidTaskRunRequest("a task run needs at least one agent setup")
-        task_run_id = uuid4()
-        feed: _Feed[T] = _Feed()
-        task = asyncio.create_task(self._drive(task_run_id, request, feed))
+        feed: _Feed[T] = _Feed(uuid4())
+        task = asyncio.create_task(_Drive(self._ports, request, feed).run())
         self._running.add(task)
         task.add_done_callback(self._running.discard)
-        return TaskRun(task_run_id, feed)
-
-    async def _drive[T: BaseModel](
-        self, task_run_id: TaskRunId, request: TaskRunRequest[T], feed: _Feed[T]
-    ) -> None:
-        try:
-            drive = _Drive(
-                self._harness,
-                self._environments,
-                self._records,
-                self._clock,
-                task_run_id,
-                request,
-                feed,
-            )
-            result = await drive.run()
-        except Exception as error:
-            # Not an outcome: a bug, or a path not built yet (ADR 0014).
-            await feed.fail(error)
-        else:
-            await feed.end(result)
+        return TaskRun(feed)
 
 
 class _Drive[T: BaseModel]:
     """One Task run, from start to result."""
 
-    def __init__(
-        self,
-        harness: Harness,
-        environments: Environments,
-        records: RecordStore,
-        clock: Clock,
-        task_run_id: TaskRunId,
-        request: TaskRunRequest[T],
-        feed: _Feed[T],
-    ) -> None:
-        self.harness: Harness = harness
-        self.environments: Environments = environments
-        self.records: RecordStore = records
-        self.clock: Clock = clock
-        self.id: TaskRunId = task_run_id
+    def __init__(self, ports: _Ports, request: TaskRunRequest[T], feed: _Feed[T]) -> None:
+        self.ports: _Ports = ports
         self.request: TaskRunRequest[T] = request
         self.feed: _Feed[T] = feed
-        self.seq: int = 0
+        self.id: TaskRunId = feed.task_run_id
+        self.attempt: Attempt | None = None
 
-    async def emit(self, event: TaskRunEvent) -> None:
-        await self.feed.emit(event)
-        self.seq += 1
+    async def emit(self, make: Callable[[_Stamp], TaskRunEvent]) -> None:
+        await self.feed.emit(self.ports.clock.now(), make)
 
-    async def run(self) -> TaskRunResult[T]:
+    async def run(self) -> None:
+        try:
+            result = await self.task_run()
+        except Exception as error:
+            # Not an outcome: a bug, or a path not built yet (ADR 0014).
+            await self.record_error(error)
+            await self.feed.fail(error)
+        else:
+            await self.feed.end(result)
+
+    async def record_error(self, error: Exception) -> None:
+        records = self.ports.records
+        if await records.get_task_run(self.id) is None:
+            return
+        if self.attempt is not None and self.attempt.status is AttemptStatus.RUNNING:
+            failed = self.attempt.model_copy(
+                update={"status": AttemptStatus.FAILED, "reason": str(error)}
+            )
+            await records.write_attempt(self.id, failed)
+        await records.record_error(self.id, str(error))
+
+    async def task_run(self) -> TaskRunResult[T]:
         request = self.request
         if request.continuation is not None:
             # TODO(skeleton): resume the session or start from the Handover (ADR 0015).
             raise PathNotBuilt(None, "ADR 0015", "a follow-up Task run from a continuation")
-        await self.records.create_task_run(self.id, request.brief)
-        await self.emit(TaskRunStarted(task_run_id=self.id, seq=self.seq, at=self.clock.now()))
+        await self.ports.records.create_task_run(self.id, request.brief)
+        await self.emit(lambda stamp: TaskRunStarted(**stamp))
 
         # TODO(skeleton): one Attempt with the first Agent setup. Falling through to the next
         # one on any failure is ADR 0005.
         planned = request.agent_setups[0]
+        estimate = await self.check_setup(planned)
+        attempt, handle = await self.start_attempt(1, planned, estimate)
+        session = self.ports.harness.start(
+            planned.agent_setup,
+            request.environment,
+            instructions(request.brief),
+            envelope_schema(request.output_schema),
+            handle.session_id,
+        )
+        try:
+            usage = await self.follow(session, attempt, planned.limits)
+            finished = await self.read_exit(session)
+        finally:
+            await session.close()
+        envelope = self.read_envelope(finished)
+        answer = self.read_answer(envelope)
+        return await self.finish(attempt, usage, finished, envelope, answer)
+
+    async def check_setup(self, planned: PlannedSetup) -> Estimate:
+        """The planned Agent setup is on offer, and its estimate fits. Returns the estimate."""
         setup = planned.agent_setup
-        live = await self.harness.list_agent_setups()
+        live = await self.ports.harness.list_agent_setups()
         if setup not in [available.agent_setup for available in live]:
             raise PathNotBuilt(
                 AttemptStatus.UNAVAILABLE,
                 "ADR 0005, ADR 0017",
                 "an Agent setup that is not on offer is skipped, unavailable if none could start",
             )
-        estimate = await self.harness.corrected_estimate(setup, planned.estimate)
         # TODO(skeleton): check the estimate against the Quota, then wait or skip (ADR 0006).
+        return await self.ports.harness.corrected_estimate(setup, planned.estimate)
 
-        number = 1
-        session_id = str(uuid4())
-        handle = ResumeHandle(agent_setup=setup, session_id=session_id)
-        transcript_id = f"{self.id}/{number}"
-        started_at = self.clock.now()
-        attempt = Attempt(
+    async def start_attempt(
+        self, number: int, planned: PlannedSetup, estimate: Estimate
+    ) -> tuple[Attempt, ResumeHandle]:
+        setup = planned.agent_setup
+        # Picked before the agent starts, so even a crash leaves a handle (ADR 0015).
+        handle = ResumeHandle(agent_setup=setup, session_id=str(uuid4()))
+        self.attempt = Attempt(
             number=number,
             agent_setup=setup,
             status=AttemptStatus.RUNNING,
             estimate=estimate,
             limits=planned.limits,
-            environment=request.environment,
+            environment=self.request.environment,
             resume_handle=handle,
-            transcript_id=transcript_id,
+            transcript_id=f"{self.id}/{number}",
         )
-        await self.records.write_attempt(self.id, attempt)
+        await self.ports.records.write_attempt(self.id, self.attempt)
         self.feed.status = Running(attempt=number)
-        await self.emit(
-            AttemptStarted(
-                task_run_id=self.id, seq=self.seq, at=self.clock.now(), number=1, agent_setup=setup
-            )
-        )
+        await self.emit(lambda stamp: AttemptStarted(**stamp, number=number, agent_setup=setup))
+        return self.attempt, handle
 
-        session = self.harness.start(
-            setup,
-            request.environment,
-            instructions(request.brief),
-            envelope_schema(request.output_schema),
-            session_id,
-        )
+    async def follow(self, session: AgentSession, attempt: Attempt, limits: Limits) -> Usage:
+        """Passes the agent's events on until it ends. Returns the Attempt's usage."""
+        started_at = self.ports.clock.now()
         usage = Usage()
         async for event in session.events():
-            await self.records.append_transcript(transcript_id, event.model_dump(mode="json"))
+            await self.ports.records.append_transcript(
+                attempt.transcript_id, event.model_dump(mode="json")
+            )
             match event:
-                case Activity(kind=kind, text=text):
+                case Activity():
                     await self.emit(
-                        AgentActivity(
-                            task_run_id=self.id,
-                            seq=self.seq,
-                            at=self.clock.now(),
-                            kind=kind,
-                            text=text,
-                        )
+                        lambda stamp, e=event: AgentActivity(**stamp, kind=e.kind, text=e.text)
                     )
                 case UsageReported():
                     usage = Usage(
-                        duration=self.clock.now() - started_at,
+                        duration=self.ports.clock.now() - started_at,
                         input_tokens=event.input_tokens,
                         output_tokens=event.output_tokens,
                         cost=event.cost,
                     )
-                    await self.emit(
-                        UsageUpdated(
-                            task_run_id=self.id, seq=self.seq, at=self.clock.now(), usage=usage
-                        )
-                    )
-                    if _over(planned.limits, usage):
+                    await self.emit(lambda stamp, u=usage: UsageUpdated(**stamp, usage=u))
+                    if _over(limits, usage):
                         raise PathNotBuilt(
                             AttemptStatus.LIMIT_REACHED,
                             "ADR 0010, ADR 0017",
@@ -290,7 +301,9 @@ class _Drive[T: BaseModel]:
                 case QuotaObserved():
                     # TODO(skeleton): keep the Quota the harness reports (ADR 0006).
                     pass
+        return usage.model_copy(update={"duration": self.ports.clock.now() - started_at})
 
+    async def read_exit(self, session: AgentSession) -> Finished:
         match await session.wait():
             case CouldNotStart(reason=reason):
                 raise PathNotBuilt(
@@ -304,11 +317,12 @@ class _Drive[T: BaseModel]:
                     "ADR 0005, ADR 0010",
                     f"a crashed Attempt falls through, with its transcript (exit {exit_code})",
                 )
-            case Finished(envelope=raw, final_message=final_message):
-                pass
+            case Finished() as finished:
+                return finished
 
+    def read_envelope(self, finished: Finished) -> Envelope:
         try:
-            envelope = Envelope.model_validate(raw)
+            envelope = Envelope.model_validate(finished.envelope)
         except ValidationError as error:
             raise _failed(f"an envelope that does not match its schema ({error.error_count()})")
         match envelope.outcome:
@@ -318,8 +332,15 @@ class _Drive[T: BaseModel]:
                 raise PathNotBuilt(
                     AttemptStatus.GAVE_UP, "ADR 0017", "an agent that gave up falls through"
                 )
+            case "start_over":
+                # TODO(skeleton): a fresh Environment and a new agent in the same Attempt, at
+                # most 3 times (ADR 0009).
+                raise PathNotBuilt(None, "ADR 0009", "an agent that starts over")
             case "done":
-                pass
+                return envelope
+
+    def read_answer(self, envelope: Envelope) -> T:
+        request = self.request
         try:
             answer = request.output_schema.model_validate(envelope.answer)
         except ValidationError as error:
@@ -331,38 +352,38 @@ class _Drive[T: BaseModel]:
                 "ADR 0016",
                 "criteria marked for a human wait for a verdict",
             )
+        return answer
 
-        changed_files = await self.environments.changed_files(request.environment)
-        usage = usage.model_copy(update={"duration": self.clock.now() - started_at})
-        await self.harness.learn_from_attempt(setup, estimate, usage)
-        attempt = attempt.model_copy(
+    async def finish(
+        self, attempt: Attempt, usage: Usage, finished: Finished, envelope: Envelope, answer: T
+    ) -> TaskRunResult[T]:
+        request = self.request
+        ports = self.ports
+        changed_files = await ports.environments.changed_files(request.environment)
+        await ports.harness.learn_from_attempt(attempt.agent_setup, attempt.estimate, usage)
+        done = attempt.model_copy(
             update={
                 "status": AttemptStatus.DONE,
-                "final_message": final_message,
+                "final_message": finished.final_message,
                 "usage": usage,
                 "changed_files": changed_files,
             }
         )
-        await self.records.write_attempt(self.id, attempt)
-        await self.emit(
-            AttemptEnded(task_run_id=self.id, seq=self.seq, at=self.clock.now(), attempt=attempt)
-        )
+        self.attempt = done
+        await ports.records.write_attempt(self.id, done)
+        await self.emit(lambda stamp: AttemptEnded(**stamp, attempt=done))
         done_model = cast(type[Done[T]], Done.__class_getitem__(request.output_schema))
         result = done_model(
             task_run_id=self.id,
-            attempts=[attempt],
-            resume_handle=handle,
+            attempts=[done],
+            resume_handle=done.resume_handle,
             environment=request.environment,
             answer=answer,
             evidence=envelope.evidence,
             assumptions=envelope.assumptions,
         )
-        await self.records.finish_task_run(self.id, Outcome.DONE)
-        await self.emit(
-            TaskRunEnded(
-                task_run_id=self.id, seq=self.seq, at=self.clock.now(), outcome=Outcome.DONE
-            )
-        )
+        await ports.records.finish_task_run(self.id, Outcome.DONE)
+        await self.emit(lambda stamp: TaskRunEnded(**stamp, outcome=Outcome.DONE))
         return result
 
 

@@ -3,7 +3,7 @@ import shutil
 import tempfile
 from pathlib import Path, PurePosixPath
 
-from aim.runner import EnvironmentRef
+from aim.runner import EnvironmentRef, PathNotBuilt
 
 
 def _fingerprints(folder: Path) -> dict[PurePosixPath, str]:
@@ -43,7 +43,7 @@ class TempFolderEnvironments:
         del environment
         # TODO(skeleton): a new copy of the starting point, for an agent that starts over
         # (ADR 0009).
-        raise NotImplementedError("starting over is not built yet (ADR 0009)")
+        raise PathNotBuilt(None, "ADR 0009", "a fresh Environment for an agent that starts over")
 
     async def remove(self, environment: EnvironmentRef) -> None:
         shutil.rmtree(environment.path, ignore_errors=True)

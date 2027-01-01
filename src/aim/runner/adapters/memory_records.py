@@ -31,5 +31,8 @@ class InMemoryRecordStore:
     async def finish_task_run(self, task_run_id: TaskRunId, outcome: Outcome) -> None:
         self._runs[task_run_id] = self._runs[task_run_id].model_copy(update={"outcome": outcome})
 
+    async def record_error(self, task_run_id: TaskRunId, message: str) -> None:
+        self._runs[task_run_id] = self._runs[task_run_id].model_copy(update={"error": message})
+
     async def get_task_run(self, task_run_id: TaskRunId) -> TaskRunRecord | None:
         return self._runs.get(task_run_id)

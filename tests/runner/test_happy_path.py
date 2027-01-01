@@ -33,6 +33,7 @@ def test_a_task_run_ends_done_with_the_answer_and_evidence(rig_for: RigFor) -> N
     assert attempt.status is AttemptStatus.DONE
     assert attempt.agent_setup == FAKE_SETUP
     assert attempt.usage.output_tokens == 463
+    assert attempt.final_message is not None
     assert attempt.changed_files == [PurePosixPath("hello.txt")]
     assert result.resume_handle == attempt.resume_handle
 

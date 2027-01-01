@@ -96,6 +96,7 @@ forbidden_modules = [
 ]
 # Only the modules listed, since the adapters live inside aim.runner.
 as_packages = false
+# TODO(skeleton): forbid aim.store too once it exists (import-linter refuses a missing module).
 
 [[tool.importlinter.contracts]]
 name = "The front ends use only the runner's interface and adapters"

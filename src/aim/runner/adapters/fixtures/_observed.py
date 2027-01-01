@@ -20,6 +20,10 @@ HOW_CHECKED = (
     'directory and contains exactly "hi".'
 )
 
+# The result text of the observed run's last line. Claude Code repeats the structured output
+# there as JSON.
+FINAL_MESSAGE = '{"outcome":"done","question":null,"handover":null,"answer":{"summary":"Created hello.txt in /work containing exactly the two bytes \\"hi\\" (no trailing newline)."},"evidence":[{"criterion":1,"how_checked":"Wrote the file with printf \'hi\' (no newline), then ran od -c, which showed the bytes \'h\' \'i\' and nothing else, and wc -c reported 2 bytes. So hello.txt exists in the working directory and contains exactly \\"hi\\"."}]}'
+
 HANDOVER: JsonValue = {
     "did": "Wrote hello.txt with printf and checked its bytes with od.",
     "approach_still_right": True,

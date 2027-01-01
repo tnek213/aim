@@ -108,6 +108,7 @@ def _runner(environments: TempFolderEnvironments) -> AgentRunner:
 
 
 async def _setups() -> int:
+    # TODO(skeleton): print each setup's Quota and Price once harnesses report them.
     for available in await _runner(TempFolderEnvironments()).list_agent_setups():
         print(_setup_text(available.agent_setup))
     return EXIT_DONE

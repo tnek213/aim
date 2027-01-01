@@ -77,6 +77,10 @@ class AgentSession(Protocol):
 
     async def wait(self) -> HarnessExit: ...
 
+    async def close(self) -> None:
+        """Stops the agent if it still runs. Safe to call more than once."""
+        ...
+
 
 class Harness(Protocol):
     async def list_agent_setups(self) -> list[AvailableAgentSetup]:
@@ -124,6 +128,8 @@ class TaskRunRecord(Model):
     brief: Brief
     attempts: list[Attempt]
     outcome: Outcome | None
+    # Set when the runner errored, which is not an outcome (ADR 0014).
+    error: str | None = None
 
 
 class RecordStore(Protocol):
@@ -138,6 +144,10 @@ class RecordStore(Protocol):
     async def append_transcript(self, transcript_id: str, line: JsonValue) -> None: ...
 
     async def finish_task_run(self, task_run_id: TaskRunId, outcome: Outcome) -> None: ...
+
+    async def record_error(self, task_run_id: TaskRunId, message: str) -> None:
+        """The Task run errored, which is not an outcome (ADR 0014)."""
+        ...
 
     async def get_task_run(self, task_run_id: TaskRunId) -> TaskRunRecord | None: ...
 

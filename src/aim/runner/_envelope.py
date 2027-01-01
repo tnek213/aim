@@ -23,7 +23,7 @@ class Envelope(Model):
     """What the agent reports back. The answer is checked against the caller's model
     separately, so this model needs no type parameter."""
 
-    outcome: Literal["done", "needs_input", "gave_up"]
+    outcome: Literal["done", "needs_input", "gave_up", "start_over"]
     question: str | None = None
     handover: AgentHandover | None = None
     answer: JsonValue = None
@@ -78,5 +78,6 @@ inspection. For a criterion checked by a human, use kind human and say what you 
 what the human should try. If a question has a reasonable answer that is cheap to undo, assume
 it, go on, and list it under assumptions. Set outcome to needs_input only when no safe
 assumption exists, with the question and a handover. Set outcome to gave_up, with a handover,
-when you cannot reach the goal.
+when you cannot reach the goal. Set outcome to start_over, with a handover, when the work so far
+leads nowhere and you want a fresh start from the starting point.
 """

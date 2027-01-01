@@ -27,6 +27,7 @@ from aim.runner import (
     PathNotBuilt,
     PlannedSetup,
     ResumeHandle,
+    StartedOver,
     Summary,
     TaskRunResult,
     Unavailable,
@@ -162,6 +163,20 @@ def test_criteria_for_a_human_await_verification(rig_for: RigFor) -> None:
 
     assert isinstance(result, AwaitingVerification)
     assert [e.kind for e in result.evidence] == [EvidenceKind.COMMAND, EvidenceKind.HUMAN]
+
+
+@not_built
+def test_an_agent_that_starts_over_gets_a_fresh_environment(rig_for: RigFor) -> None:
+    rig = rig_for([(FAKE_SETUP, "start_over")])
+
+    async def scenario() -> list[StartedOver]:
+        task_run = rig.runner.start(rig.request())
+        return [e async for e in task_run.events() if isinstance(e, StartedOver)]
+
+    started_over = run(scenario)
+
+    assert started_over
+    assert started_over[0].environment != rig.environment
 
 
 @not_built

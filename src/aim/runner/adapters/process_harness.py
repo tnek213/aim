@@ -14,6 +14,7 @@ from aim.runner import (
     AvailableAgentSetup,
     EnvironmentRef,
     Estimate,
+    PathNotBuilt,
     ResumeHandle,
     Usage,
 )
@@ -80,25 +81,20 @@ class ProcessSession:
     async def events(self) -> AsyncIterator[HarnessEvent]:
         process = await self._start()
         assert process.stdout is not None
-        try:
-            async for raw in process.stdout:
-                text = raw.decode().strip()
-                if not text:
-                    continue
-                try:
-                    line = _LINE.validate_json(text)
-                except ValidationError:
-                    self._unreadable = text[:200]
-                    continue
-                match line:
-                    case Activity() | UsageReported() | QuotaObserved():
-                        yield line
-                    case Finished() | CouldNotStart() | Crashed():
-                        self._exit = line
-        finally:
-            if process.returncode is None and not process.stdout.at_eof():
-                # A reader that stops early, such as on cancel, leaves no agent behind.
-                process.kill()
+        async for raw in process.stdout:
+            text = raw.decode().strip()
+            if not text:
+                continue
+            try:
+                line = _LINE.validate_json(text)
+            except ValidationError:
+                self._unreadable = text[:200]
+                continue
+            match line:
+                case Activity() | UsageReported() | QuotaObserved():
+                    yield line
+                case Finished() | CouldNotStart() | Crashed():
+                    self._exit = line
 
     async def wait(self) -> HarnessExit:
         assert self._process is not None
@@ -110,6 +106,16 @@ class ProcessSession:
         if self._exit is not None:
             return self._exit
         return Crashed(exit_code=exit_code, stderr_tail=stderr)
+
+    async def close(self) -> None:
+        process = self._process
+        if process is None:
+            return
+        if process.returncode is None:
+            process.kill()
+        _ = await process.wait()
+        if self._stderr is not None:
+            _ = await self._stderr
 
 
 class ProcessHarness:
@@ -148,4 +154,4 @@ class ProcessHarness:
     ) -> ProcessSession:
         del handle, environment, message
         # TODO(skeleton): resuming a session (ADR 0015).
-        raise NotImplementedError("resuming a session is not built yet (ADR 0015)")
+        raise PathNotBuilt(None, "ADR 0015", "resuming a session")
