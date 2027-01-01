@@ -22,7 +22,26 @@ each one is covered, not that the evidence is true.
 - Should another agent, or an automatic check, confirm the evidence before the
   task counts as done?
 - What counts as evidence for a criterion no command can check, such as "the
-  guide has a screenshot"?
+  guide has a screenshot"? ADR 0016 leaves a criterion only a human can judge
+  to a human, and the agent may check others by inspecting the work.
+
+## Human replies
+
+A human goes through answers, **Verdicts** and **Assumptions** at one sitting,
+and a follow-up **Task run** carries them (ADR 0015).
+
+- The prototype asks for a verdict but never simulates a rejection and the
+  rework that follows. What does the follow-up task run get: the verdict's
+  feedback only, or the earlier answer and **Evidence** too?
+- Work that waits for a verdict does not stop what depends on it (ADR 0013).
+  When a rejection changes that work, who tells the tasks built on it?
+
+## An agent that could not start
+
+An **Attempt** whose agent could not start, such as after an authentication
+error, is failed in the prototype. The walking skeleton records it as
+unavailable. ADR 0017 makes a task run unavailable only when no attempt could
+start, so the choice decides whether such a run ends as unavailable or failed.
 
 ## Limits
 

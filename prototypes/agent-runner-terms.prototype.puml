@@ -25,15 +25,20 @@ mindmapDiagram {
 *** Ticket source
 ** Plan
 *** Task
-**** Instructions
+**** Brief
+***** Instructions
 **** Estimate
 **** Requirements
 **** Task run
 ***** Attempt
 ****** Limits
 ***** Handover
-** Planner <<part>>
-** Executor <<part>>
+***** Assumption
+***** Evidence
+***** Verdict
+** Component <<part>>
+*** Planner <<part>>
+*** Executor <<part>>
 left side
 ** User
 ** Agent
@@ -49,6 +54,6 @@ left side
 *** Sandbox
 *** Starting point
 legend right
-  Blue: parts of AIM, not data
+  Blue: Components, parts of AIM and not data
 endlegend
 @endmindmap

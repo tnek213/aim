@@ -6,7 +6,7 @@ Carrying out a workflow is split from running one agent. A deterministic
 **Executor** runs the workflow: it starts each task and gate once what it
 depends on has finished, works out the critical path from the planner's
 estimates, and calls the agent runner for each task run. The agent runner
-(ADR 0002) stays the small module that does one task run.
+(ADR 0002) stays the small component that does one task run.
 
 The planner judges and the executor and agent runner follow rules. For each
 task the plan holds, in priority order, the agent setups that can do it, each
@@ -28,7 +28,7 @@ accounts.
 
 ## Considered options
 
-- One module that runs both the workflow and each task run. Rejected: the
+- One component that runs both the workflow and each task run. Rejected: the
   agent runner would need the whole graph and could no longer be tested and
   swapped on its own.
 - A least quota to start with, set by the planner for each agent setup.

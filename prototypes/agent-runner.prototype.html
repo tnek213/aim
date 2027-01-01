@@ -257,7 +257,7 @@ const AIM = (() => {
       "Billing"
     ],
     "Agent setup": [
-      "One complete choice of **Harness**, **Account**, model and effort. The **Account** gives the **Provider** and the **Account kind**. The set of available agent setups changes over time.",
+      "One complete choice of **Harness**, **Account**, model and effort, where the model has one. The **Account** gives the **Provider** and the **Account kind**. The set of available agent setups changes over time.",
       "Agent config, profile"
     ],
     "Quota": [
@@ -320,21 +320,41 @@ const AIM = (() => {
       "The files a new **Environment** begins with, such as a copy of a folder. An **Agent** may start over at any time, a few times at most, and then gets a fresh **Environment** from the same starting point.",
       "Template, base"
     ],
+    "Brief": [
+      "A **Ticket**'s goal and acceptance criteria as written, handed to a **Task run** unchanged. It has a goal and at least one acceptance criterion. The ticket marks each criterion as checked by an **Agent** or by a human, such as whether a game feels better to play.",
+      "Spec, description"
+    ],
     "Instructions": [
-      "What an **Agent** is told: the **Ticket**'s goal and acceptance criteria as written, inside AIM's own parts, which say how to report back and, on a later **Attempt**, how to go on from a **Handover**.",
+      "What an **Agent** is told: the **Brief**, inside AIM's own parts, which say how to report back and, on a later **Attempt**, how to go on from a **Handover**.",
       "Prompt"
     ],
     "Handover": [
       "An **Agent**'s account for the next one: what it did and why, whether its approach still looks right, the problems it has and the next step it suggests. AIM adds which files changed. The next agent weighs it rather than follows it, and may take another way or start over.",
       ""
     ],
+    "Assumption": [
+      "A question an **Agent** answered itself to keep going, because the answer was reasonable and cheap to undo. It is listed, with why, for a human to confirm later.",
+      "Guess"
+    ],
+    "Evidence": [
+      "How an **Agent** checked one acceptance criterion of the **Ticket**, such as a test or a command it ran. Done needs evidence for every criterion. AIM checks that each one is covered, not that the evidence is true.",
+      "Proof"
+    ],
+    "Verdict": [
+      "A human's judgement of an acceptance criterion the **Ticket** marks for a human: accepted or not, with feedback. A rejection leads to rework.",
+      "Approval, review"
+    ],
     "Planner": [
-      "The part of AIM that makes a **Plan** from the chosen **Tickets**: for each **Task** it decides which **Agent setups** may do it, in which order to try them, what each will take and the **Limits**, weighing **Quota**, cost and time. It judges, and the **Executor** carries the result out.",
+      "The **Component** that makes a **Plan** from the chosen **Tickets**: for each **Task** it decides which **Agent setups** may do it, in which order to try them, what each will take and the **Limits**, weighing **Quota**, cost and time. It judges, and the **Executor** carries the result out.",
       ""
     ],
     "Executor": [
-      "The part of AIM that carries out a **Plan**: it starts each **Task** once what it depends on has finished, works out the critical path from the **Estimates**, and starts the **Task runs**. When a **Task** starts it picks its **Environment setup**: the least busy one with room that meets the **Requirements** and where at least one of the **Task**'s **Agent setups** can run. It follows rules and never judges.",
+      "The **Component** that carries out a **Plan**: it starts each **Task** once what it depends on has finished, works out the critical path from the **Estimates**, and starts the **Task runs**. When a **Task** starts it picks its **Environment setup**: the least busy one with room that meets the **Requirements** and where at least one of the **Task**'s **Agent setups** can run. It follows rules and never judges. A **User** starts it from the CLI or the web app.",
       "Runner, orchestrator"
+    ],
+    "Component": [
+      "A part of AIM with one job, such as the agent runner or the **Planner**, that the rest of AIM uses only through its interface. It reaches what varies, such as a **Harness**, through ports that adapters fill in. In code it is one Python package.",
+      "Module, hexagon, service"
     ]
   };
   // glossary:end
@@ -368,12 +388,10 @@ const AIM = (() => {
   const CHANGED = ["src/login.tsx", "src/validate.ts", "tests/login.test.ts", "docs/login.md"];
 
   const OPEN = {
-    gaveUp: "An Attempt that gives up or reaches its Limits falls through to the next Agent setup, like any failure. A Task run ends as “gave up” only when every Attempt that ran gave up, as “limit reached” only when every one reached its Limits, otherwise as “failed”. Is that right?",
     needsInput: "An Agent that asks a human ends the Task run at once, without trying the next Agent setup, since only a human can answer. Should another Agent setup ever get the question first?",
     limitHandover: "At a Limit the runner asks the Agent for a Handover before it stops it. That uses a little more than the Limit. Is that acceptable, or should the runner stop at a margin below it?",
     headroom: "Each Attempt's Limits are its own Estimate times one headroom factor, and paid extra usage on a subscription counts against the money Limit like API use. Is one factor right for time, tokens, money and Quota, and what should it be?",
     interrupted: "After a crash of AIM itself nobody gets a result, the record on disk just says interrupted. Who notices, and when?",
-    resumeFallback: "A resumed session that fails falls through to the rest of the prioritized Agent setups, with the Handover. Is that right?",
     plannerExclude: "The Planner leaves out an API Agent setup whose estimated cost is above a money Limit the Task overrides. Is that the right test for “too expensive”?",
     margins: "The safety margin and the allowed paid extra usage are set per Account. Should a Task be able to tighten them, for example to keep Quota for more important work?",
     cpDuration: "The critical path uses the Estimate of each Task's first Agent setup. Falling through to a slower one, or waiting for an Environment setup with room, costs time. Should the Executor plan with something more pessimistic?",
@@ -629,7 +647,7 @@ const AIM = (() => {
       const inside = x.deps.filter((d) => tasks.some((y) => y.id === d));
       const outside = x.deps.filter((d) => !inside.includes(d));
       const detail = [
-        `**Instructions**: the goal “${x.goal}” and the acceptance criteria “${x.criteria}”, as written in the **Ticket**`,
+        `the **Brief**: the goal “${x.goal}” and the acceptance criteria “${x.criteria}”${x.humanCriteria.trim() ? `, and for a human “${x.humanCriteria}”` : ""}, as written in the **Ticket**`,
         `**Requirements**: ${reqText(x.req)}`,
         `**Limits**: ${p.limitsFrom}`,
         `output schema: ${x.schema}`,
@@ -659,6 +677,7 @@ const AIM = (() => {
     for (const it of C.cyclic) note(`${taskName(it)} waits for itself through a loop, so the **Executor** can never start it.`);
 
     const state = {};
+    let toldComponents = false;
     const occupancy = Object.fromEntries(w.envSetups.map((e) => [e.id, []]));
     const installed = new Set();
     let dead = false;
@@ -695,11 +714,11 @@ const AIM = (() => {
       const start = now;
       const ok = runTask(it, plans[it.id], c, env);
       occupancy[env.setup.id].push({ start, end: now });
-      state[it.id] = { status: ok === true ? "ok" : "failed", finish: now };
+      state[it.id] = { status: ok === true || ok === "awaiting" ? "ok" : "failed", finish: now };
       if (ok === "dead") dead = true;
-      results.items.push({ name: it.title, env: env.setup.name, status: ok === true ? "done" : "not done", start: fmt(start), end: fmt(now), planned: `${fmt(base + c.es * 60000)} to ${fmt(base + c.ef * 60000)}` });
+      results.items.push({ name: it.title, env: env.setup.name, status: ok === true ? "done" : ok === "awaiting" ? "awaiting verification" : "not done", start: fmt(start), end: fmt(now), planned: `${fmt(base + c.es * 60000)} to ${fmt(base + c.ef * 60000)}` });
     }
-    if (tasks.every((it) => state[it.id] && state[it.id].status === "ok")) note("Every **Task** of the **Plan** is done.");
+    if (tasks.every((it) => state[it.id] && state[it.id].status === "ok")) note(results.items.some((x) => x.status === "awaiting verification") ? "Every **Task** of the **Plan** is done or waits for a human's **Verdict**." : "Every **Task** of the **Plan** is done.");
     return finish();
 
     function finish() {
@@ -765,10 +784,16 @@ const AIM = (() => {
         ctx.runNo++;
         const r = taskRun(task, plan.order, ctx, allowedWait(c), c);
         runs.push(r);
-        if (r.outcome === "done") {
-          say("Executor", "Executor", `marks ${taskName(task)} done, with the answer and the work in **Environment** ${r.finalEnv}`);
+        if (r.outcome === "done" || r.outcome === "awaiting verification") {
           openUsed.add("acceptance");
-          return true;
+          if (r.assumptions.length) say("Executor", "Human", `lists the **Agent**'s **Assumptions** for a human to confirm when they next look, and goes on without waiting`);
+          if (r.outcome === "done") {
+            say("Executor", "Executor", `marks ${taskName(task)} done, with the answer and the work in **Environment** ${r.finalEnv}`);
+            return true;
+          }
+          say("Executor", "Human", `asks for a **Verdict** on each criterion the **Ticket** marks for a human, collected with the rest so the human goes through it all at once. A rejection means rework in a follow-up **Task run**`);
+          say("Executor", "Executor", `marks ${taskName(task)} awaiting verification and starts what waits for it now, without waiting for the **Verdict**`);
+          return "awaiting";
         }
         if (ctx.runNo >= 3) { note("The prototype stops after three **Task runs** for one **Task**."); return false; }
         if (r.outcome === "needs input" || (r.outcome === "limit reached" && sc.limitPolicy === "raise")) {
@@ -793,7 +818,7 @@ const AIM = (() => {
         }
         if (r.outcome === "interrupted") { note("The **Executor** dies with the AIM process, so nothing more starts.", "interrupted"); return "dead"; }
         if (r.outcome === "cancelled") { say("Executor", "Human", `reports that ${taskName(task)} was cancelled`); return false; }
-        say("Executor", "Human", `reports that ${taskName(task)} is not done (${r.outcome}). The **Planner** can use the record of every **Attempt** to plan it again`);
+        say("Executor", "Human", `reports that ${taskName(task)} is not done (${r.outcome}). No outcome dooms a **Task**: the **Planner** can use the record of every **Attempt** to plan it again`);
         return false;
       }
     }
@@ -808,7 +833,7 @@ const AIM = (() => {
         ? [order.find((e) => e.id === ctx.resume.setupId) || { id: ctx.resume.setupId, estMin: 10, estK: 100, estQuota: 4 }, ...order.filter((e) => e.id !== ctx.resume.setupId)]
         : order.slice();
       const detail = [
-        `**Instructions**: the **Ticket**'s goal and acceptance criteria as written, inside AIM's parts on how to report back (outcome, question, **Handover**, answer and evidence for each acceptance criterion)${ctx.handover ? " and how to go on from the earlier **Handover**" : ""}${ctx.answer ? `, plus the human's answer “${ctx.answer}”` : ""}`,
+        `**Instructions**: the **Brief** inside AIM's parts on how to report back (outcome, question, **Handover**, answer, **Evidence** for each acceptance criterion and any **Assumptions**)${ctx.handover ? " and how to go on from the earlier **Handover**" : ""}${ctx.answer ? `, plus the human's answer “${ctx.answer}”` : ""}`,
         `output schema: ${task.schema}`,
         `**Limits** for each **Attempt**: ${ctx.limitScale > 1 ? `the planned ones ×${ctx.limitScale}` : "as planned"}`,
         `prioritized **Agent setups**, each with its **Estimate**: ${entries.length ? entries.map((e, i) => { const s = byId(e.id); return `${i + 1}. ${lab(s)} (${estimateText(accountOf(w, s), { ...estimateOf(w, e, {}), f: 1 })})`; }).join("; ") : "none"}`,
@@ -818,6 +843,7 @@ const AIM = (() => {
       if (ctx.handover) detail.push(`the earlier **Handover**: “${ctx.handover}”`);
       if (ctx.resume) detail.push(`resume handle ${ctx.resume.handle} (${lab(byId(ctx.resume.setupId))})`);
       say("Executor", "Agent runner", "starts a **Task run**", "call", detail);
+      if (!toldComponents) { note("The **Executor** and the agent runner are **Components**: each uses the other only through its interface."); toldComponents = true; }
       say("Agent runner", "Disk", "creates the on-disk record of the **Task run**, and keeps the before-state of the **Environment** so it can list changed files and give fresh copies");
       const liveNow = w.setups.filter((s) => s.liveRun);
       say("Agent runner", "Harness adapter", "asks for the **Agent setups** available right now");
@@ -827,7 +853,7 @@ const AIM = (() => {
       const attempts = [];
       let curEnv = ctx.env.name, freshNo = 0, prev = null, outcome = null;
       let handover = ctx.handover, question = null, resumeHandle = null, answer = null, limitHit = null, lastHarness = null, lastLimitResume = null;
-      let ranAny = false;
+      let ranAny = false, assumptions = [];
       const runStart = now;
       let waitLeft = waitAllowed;
       const freshEnv = (why) => {
@@ -931,7 +957,6 @@ const AIM = (() => {
         if (resuming) {
           say("Agent runner", "Harness adapter", `resumes the session ${ctx.resume.handle} in **Environment** ${curEnv}, with ${ctx.reason === "needs input" ? "the human's answer" : "word that the **Limits** were raised"}`);
           say("Harness adapter", "Agent", `resumes the ${s.harness} session headless. The **Agent** still has its context, so it needs no **Handover**`);
-          openUsed.add("resumeFallback");
         } else {
           const from = continuing
             ? ((prev && prev.didWork ? prev.handover : ctx.handover) ? "the **Handover** and the changed files" : "the transcript of the failed **Attempt** and the changed files (there is no **Handover**)")
@@ -1073,16 +1098,27 @@ const AIM = (() => {
           }
         };
 
-        const criteria = task.criteria.split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter(Boolean);
+        const sentences = (x) => x.split(/(?<=[.!?])\s+/).map((y) => y.trim()).filter(Boolean);
+        const criteria = sentences(task.criteria), forHuman = sentences(task.humanCriteria);
         if (script.behavior === "done") {
           answer = fields.map((x) => `${x}: (from the Agent)`).join(", ");
-          say("Agent", "Harness adapter", `ends with: outcome done, answer {${answer}}, and evidence for each acceptance criterion`, "ret", criteria.map((c) => `“${c}”: how the **Agent** checked it`));
+          assumptions = sc.assumption ? [sc.assumption] : [];
+          const evidence = [
+            ...criteria.map((c) => `**Evidence** for “${c}”: the test or command the **Agent** ran`),
+            ...forHuman.map((c) => `“${c}” is for a human: what the **Agent** prepared and what the human should try`),
+            ...assumptions.map((x) => `**Assumption**: ${x}`),
+          ];
+          say("Agent", "Harness adapter", `ends with: outcome done, answer {${answer}}, **Evidence** for each acceptance criterion${assumptions.length ? " and the **Assumptions** it made" : ""}`, "ret", evidence);
           correct();
           say("Harness adapter", "Agent runner", `passes it on, with what the **Attempt** used${u.usd ? " and cost, as the **Harness** reports it" : ""}`, "ret");
-          say("Agent runner", "Agent runner", `checks the answer against the output schema and that each of the ${criteria.length} acceptance criteria has evidence: it does`);
+          say("Agent runner", "Agent runner", `checks the answer against the output schema and that ${criteria.length === 1 ? "the one acceptance criterion" : `each of the ${criteria.length} acceptance criteria`} an **Agent** checks has **Evidence**: it does`);
           at.status = "done"; at.message = "Done. The answer fits the schema.";
           say("Agent runner", "Disk", "records the **Attempt**: status, final message, transcript, cost and changed files");
-          outcome = "done"; handover = null;
+          if (forHuman.length) {
+            say("Agent runner", "Agent runner", `the **Ticket** marks ${forHuman.length === 1 ? "one criterion" : `${forHuman.length} criteria`} for a human, so the **Task run** ends as awaiting verification, not done`);
+            outcome = "awaiting verification";
+          } else outcome = "done";
+          handover = null;
           break;
         }
         if (script.behavior === "no_evidence") {
@@ -1115,7 +1151,6 @@ const AIM = (() => {
           say("Agent runner", "Agent runner", `adds the changed files to the **Handover**: ${changed}`);
           at.status = "gave up"; at.why = "the Agent gave up"; at.message = "I could not finish this.";
           say("Agent runner", "Disk", "records the **Attempt**: status, final message, transcript and cost");
-          openUsed.add("gaveUp");
           prev = { didWork: true, handover };
           continue;
         }
@@ -1143,16 +1178,25 @@ const AIM = (() => {
 
       if (!outcome) {
         const ranStatuses = attempts.filter((x) => !["unavailable", "not enough quota"].includes(x.status)).map((x) => x.status);
-        const all = (st) => ranStatuses.length && ranStatuses.every((x) => x === st);
-        outcome = all("gave up") ? "gave up" : all("limit reached") ? "limit reached" : "failed";
+        outcome = !ranStatuses.length ? "unavailable"
+          : ranStatuses.includes("limit reached") ? "limit reached"
+          : ranStatuses.every((x) => x === "gave up") ? "gave up" : "failed";
         if (outcome === "limit reached") resumeHandle = lastLimitResume;
-        note(`No **Agent setups** are left to try, so the **Task run** ends as ${outcome}.`, "gaveUp");
+        const why = {
+          unavailable: "none could start, so the way on is a **Quota** reset or other **Agent setups**",
+          "limit reached": "an **Attempt** reached its **Limits**, so more budget may be all the work needs",
+          "gave up": "every **Agent** that ran gave up",
+          failed: "the **Attempts** failed",
+        }[outcome];
+        note(`No **Agent setups** are left to try and ${why}, so the **Task run** ends as ${outcome}.`);
       }
-      const r = { title: runTitle, outcome, attempts, answer, handover: outcome === "done" ? null : handover, question, resumeHandle, finalEnv: curEnv, used: usageText(used), limitHit, lastHarness, took: Math.round((now - runStart) / 60000) };
+      const ended = outcome === "done" || outcome === "awaiting verification";
+      const r = { title: runTitle, outcome, attempts, answer, assumptions, handover: ended ? null : handover, question, resumeHandle, finalEnv: curEnv, used: usageText(used), limitHit, lastHarness, took: Math.round((now - runStart) / 60000) };
       const rd = [`outcome: ${outcome}`];
       if (answer) rd.push(`answer: {${answer}}`);
+      if (assumptions.length) rd.push(`**Assumptions**: ${assumptions.join("; ")}`);
       if (r.handover) rd.push(`**Handover**: “${r.handover}”, with the changed files`);
-      if (outcome !== "done") rd.push(resumeHandle ? `resume handle: ${resumeHandle.handle}` : "no resume handle");
+      if (!ended) rd.push(resumeHandle ? `resume handle: ${resumeHandle.handle}` : "no resume handle");
       rd.push(`the work is in **Environment** ${curEnv}`);
       rd.push(`every **Attempt**: ${attempts.map((x) => `${x.n}. ${x.status}`).join(", ") || "none"}`);
       rd.push(`used in total: ${usageText(used)}, ${r.took} min from start to end`);
@@ -1197,11 +1241,12 @@ function defaultWorld() {
     continuation: "resume",
     followUp: "done",
     limitPolicy: "raise",
+    assumption: "",
   });
   const est = (id, estMin, estK, estQuota = 0) => ({ id, estMin, estK, estQuota });
   const req = (os = "any", network = "open", sandbox = "none") => ({ os, network, sandbox });
   const ticket = (id, title, more) => ({
-    id, title, goal: "", criteria: "", deps: [], depsStated: true, req: req(), who: "agents", closed: false, selected: true, matchesQuery: true,
+    id, title, goal: "", criteria: "", humanCriteria: "", deps: [], depsStated: true, req: req(), who: "agents", closed: false, selected: true, matchesQuery: true,
     schema: "summary, files_changed", plan: { mode: "manual", order: [], limits: null }, sc: sc(), ...more,
   });
   return {
@@ -1210,9 +1255,9 @@ function defaultWorld() {
     source: { kind: "github", location: "example/shop", query: "milestone:Login" },
     tickets: [
       ticket("#10", "Set up the project", { goal: "Create the app skeleton.", criteria: "The app starts.", closed: true, selected: false, matchesQuery: false }),
-      ticket("#11", "Add login form", { goal: "Add a login form with validation to the start page.", criteria: "Bad input shows an error. Good input logs in.", deps: ["#10"], plan: { mode: "manual", order: [est("s1", 20, 300, 10), est("s3", 25, 300), est("s4", 30, 350)], limits: null } }),
+      ticket("#11", "Add login form", { goal: "Add a login form with validation to the start page.", criteria: "Bad input shows an error. Good input logs in.", deps: ["#10"], sc: { ...sc(), assumption: "Passwords need at least 8 characters, like the rest of the app asks." }, plan: { mode: "manual", order: [est("s1", 20, 300, 10), est("s3", 25, 300), est("s4", 30, 350)], limits: null } }),
       ticket("#12", "Test the login form", { goal: "Write tests for the login form, covering bad input.", criteria: "Tests for good and bad input pass in CI.", deps: ["#11"], schema: "summary, tests_added", plan: { mode: "manual", order: [est("s3", 50, 400), est("s1", 50, 400, 15)], limits: null } }),
-      ticket("#13", "Document the login form", { goal: "Document how users log in, in the user guide.", criteria: "The guide has a login section with a screenshot.", deps: ["#11"], schema: "summary, pages_changed", plan: { mode: "manual", order: [est("s1", 15, 200, 6), est("s4", 15, 200)], limits: null } }),
+      ticket("#13", "Document the login form", { goal: "Document how users log in, in the user guide.", criteria: "The guide has a login section with a screenshot.", humanCriteria: "A new user finds the section easy to follow.", deps: ["#11"], schema: "summary, pages_changed", plan: { mode: "manual", order: [est("s1", 15, 200, 6), est("s4", 15, 200)], limits: null } }),
       ticket("#14", "Approve the login design with the design team", { goal: "Agree the look of the login page in the design meeting.", criteria: "The design team has approved it.", who: "human", selected: false }),
       ticket("#15", "Ship the login page", { goal: "Release the login page to production.", criteria: "Users can log in on the live site.", deps: ["#12", "#14"], selected: false, matchesQuery: false, plan: { mode: "manual", order: [est("s1", 10, 100, 4)], limits: null } }),
     ],
@@ -1268,7 +1313,7 @@ const first = (w, tid, entry) => { const t = tk(w, tid); t.plan.order = [entry, 
 const limits = (w, tid, patch) => { const t = tk(w, tid); t.plan.limits = { minutes: 60, dollars: 5, ktokens: 800, quotaShare: 30, ...patch }; };
 
 const PRESETS = [
-  { name: "Happy path", desc: "Three Tickets pass the check and become Tasks. The login form runs first, then the tests and the docs side by side, each in its own Environment.", apply: () => {} },
+  { name: "Happy path", desc: "Three Tickets pass the check and become Tasks. The login form runs first, with one Assumption, then the tests and the docs side by side, each in its own Environment. The docs wait for a human's Verdict on one criterion.", apply: () => {} },
   { name: "Ticket leaves something unstated", desc: "#13 has no acceptance criteria and does not state its weakest Sandbox. The Planner refuses to make a Plan and lists what to fix.", apply: (w) => { const t = tk(w, "#13"); t.criteria = ""; t.req.sandbox = ""; } },
   { name: "Ticket for a human selected", desc: "The human adds #14, which is plainly work for the design team. The Planner refuses.", apply: (w) => { tk(w, "#14").selected = true; } },
   { name: "Ticket that is unclear", desc: "#12 is worded so it is not plain whether an Agent or a human should do it. The Planner refuses and asks for it to be refined.", apply: (w) => { tk(w, "#12").who = "unclear"; } },
@@ -1303,6 +1348,8 @@ const PRESETS = [
   { name: "Every Attempt reaches its Limits", desc: "Both Agents run past their Limits and hand over. The Task run ends as limit reached, and the caller stops.", apply: (w) => { const t = tk(w, "#11"); t.plan.order = t.plan.order.slice(0, 2); att(w, "#11", "s1", { minutes: 90 }); att(w, "#11", "s3", { minutes: 90 }); t.sc.limitPolicy = "stop"; } },
   { name: "Done without evidence", desc: "Claude Code says done but gives no evidence for one acceptance criterion. The runner counts the Attempt as failed and opencode finishes.", apply: (w) => att(w, "#11", "s1", { behavior: "no_evidence" }) },
   { name: "Every Attempt fails", desc: "Authentication error, Harness crash, then an Agent that gives up. The login form is not done and nothing after it starts.", apply: (w) => { att(w, "#11", "s1", { behavior: "auth_error" }); att(w, "#11", "s3", { behavior: "crash_start" }); att(w, "#11", "s4", { behavior: "gave_up" }); } },
+  { name: "One reaches its Limits, one gives up", desc: "Claude Code runs past its Limits and hands over, then opencode gives up. One Attempt reached its Limits, so the Task run ends as limit reached: more budget may be all it needs.", apply: (w) => { const t = tk(w, "#11"); t.plan.order = t.plan.order.slice(0, 2); att(w, "#11", "s1", { minutes: 90 }); att(w, "#11", "s3", { behavior: "gave_up" }); t.sc.limitPolicy = "stop"; } },
+  { name: "No Agent setup can start", desc: "Neither Agent setup for the login form is in the live list when the run starts. Nothing was tried, so the Task run ends as unavailable.", apply: (w) => { const t = tk(w, "#11"); t.plan.order = t.plan.order.slice(0, 2); w.setups[0].liveRun = false; w.setups[2].liveRun = false; } },
   { name: "Every Attempt gives up", desc: "Both Agents give up, so the Task run ends as gave up, not failed.", apply: (w) => { const t = tk(w, "#11"); t.plan.order = t.plan.order.slice(0, 2); att(w, "#11", "s1", { behavior: "gave_up" }); att(w, "#11", "s3", { behavior: "gave_up" }); } },
   { name: "AIM process dies", desc: "AIM crashes in the middle of the first Attempt. Only the record on disk is left, and nothing more starts.", apply: (w) => { tk(w, "#11").sc.interrupt = { kind: "process", at: 1 }; } },
   { name: "Caller cancels", desc: "The Executor cancels the Task run while Claude Code works.", apply: (w) => { tk(w, "#11").sc.interrupt = { kind: "cancel", at: 1 }; } },
@@ -1414,6 +1461,7 @@ function renderTickets() {
       <div class="grid2" style="margin-top:6px">
         <div class="field"><span class="label">Goal</span>${ta(`${p}.goal`)}</div>
         <div class="field"><span class="label">Acceptance criteria</span>${ta(`${p}.criteria`)}</div>
+        <div class="field"><span class="label">Acceptance criteria a human verifies</span>${ta(`${p}.humanCriteria`)}</div>
       </div>
       <div class="row"><span class="label" style="margin:0">waits for</span>${deps}</div>
       <div class="row" style="margin-top:4px"><span class="label" style="margin:0">${md("**Requirements**")}</span>
@@ -1536,7 +1584,7 @@ function renderScenario() {
 }
 
 function badge(outcome) {
-  const cls = outcome === "done" ? "done" : ["needs input", "limit reached", "cancelled", "not enough quota", "unavailable", "never started"].includes(outcome) ? "warn" : "bad";
+  const cls = outcome === "done" ? "done" : ["awaiting verification", "needs input", "limit reached", "cancelled", "not enough quota", "unavailable", "never started"].includes(outcome) ? "warn" : "bad";
   return `<span class="badge ${cls}">${esc(outcome)}</span>`;
 }
 
@@ -1605,7 +1653,7 @@ const ACTIONS = {
   preset: (i) => { world = defaultWorld(); PRESETS[i].apply(world); activePreset = i; },
   addTicket: () => {
     let n = 16; while (world.tickets.some((x) => x.id === `#${n}`)) n++;
-    world.tickets.push({ id: `#${n}`, title: "New ticket", goal: "", criteria: "", deps: [], depsStated: false, req: { os: "", network: "", sandbox: "" }, who: "agents", closed: false, selected: true, matchesQuery: false,
+    world.tickets.push({ id: `#${n}`, title: "New ticket", goal: "", criteria: "", humanCriteria: "", deps: [], depsStated: false, req: { os: "", network: "", sandbox: "" }, who: "agents", closed: false, selected: true, matchesQuery: false,
       schema: "summary", plan: { mode: "manual", order: world.setups.slice(0, 2).map(defaultEstimate), limits: null },
       sc: { attempts: {}, interrupt: { kind: "none", at: 1 }, answer: "Go with the simplest option.", continuation: "resume", followUp: "done", limitPolicy: "raise" } });
   },

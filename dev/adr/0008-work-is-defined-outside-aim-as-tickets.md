@@ -1,5 +1,8 @@
 # Work is defined outside AIM as tickets
 
+A ticket for agents may still mark some acceptance criteria for a human to
+verify, see ADR 0016.
+
 Humans define and split the work outside AIM, as **Tickets** in a tracker they
 already use, with the dependencies between them. AIM never edits work in a UI
 of its own. It reads tickets through a **Ticket source** seam, with an adapter

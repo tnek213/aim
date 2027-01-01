@@ -1,13 +1,15 @@
-# The agent runner is the central module
+# The agent runner is the central component
 
 The environment source below is replaced by the **Environment** itself, see
 ADR 0007, and work is planned from tickets, see ADR 0008. Limits are per
 attempt, and the outcomes also include cancelled and interrupted, see ADR
-0010.
+0010. A handover is optional on every outcome but done, since an attempt that
+crashes or is cancelled may leave none, see ADR 0010. ADRs 0016 and 0017 add
+outcomes.
 
-The agent runner is AIM's central module. Its job is to get a **Task run**
+The agent runner is AIM's central component. Its job is to get a **Task run**
 done. Planning, workflows, version control and the user interfaces live
-outside it. It is a deep module: a small interface hides harness differences,
+outside it. It is a deep component: a small interface hides harness differences,
 quota lookup, fallback between agent setups, limits, handovers and transcripts.
 A commit, a push or a pull request happens elsewhere, so the runner works in
 a folder without version control.

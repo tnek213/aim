@@ -39,9 +39,9 @@ Whether an **Account** is a subscription or an API paid per use.
 _Avoid_: Billing
 
 **Agent setup**:
-One complete choice of **Harness**, **Account**, model and effort. The
-**Account** gives the **Provider** and the **Account kind**. The set of available
-agent setups changes over time.
+One complete choice of **Harness**, **Account**, model and effort, where the
+model has one. The **Account** gives the **Provider** and the **Account
+kind**. The set of available agent setups changes over time.
 _Avoid_: Agent config, profile
 
 **Quota**:
@@ -141,10 +141,17 @@ The files a new **Environment** begins with, such as a copy of a folder. An
 fresh **Environment** from the same starting point.
 _Avoid_: Template, base
 
+**Brief**:
+A **Ticket**'s goal and acceptance criteria as written, handed to a **Task
+run** unchanged. It has a goal and at least one acceptance criterion. The
+ticket marks each criterion as checked by an **Agent** or by a human, such as
+whether a game feels better to play.
+_Avoid_: Spec, description
+
 **Instructions**:
-What an **Agent** is told: the **Ticket**'s goal and acceptance criteria as
-written, inside AIM's own parts, which say how to report back and, on a later
-**Attempt**, how to go on from a **Handover**.
+What an **Agent** is told: the **Brief**, inside AIM's own parts, which say
+how to report back and, on a later **Attempt**, how to go on from a
+**Handover**.
 _Avoid_: Prompt
 
 **Handover**:
@@ -153,17 +160,44 @@ approach still looks right, the problems it has and the next step it
 suggests. AIM adds which files changed. The next agent weighs it rather than
 follows it, and may take another way or start over.
 
+**Assumption**:
+A question an **Agent** answered itself to keep going, because the answer
+was reasonable and cheap to undo. It is listed, with why, for a human to
+confirm later.
+_Avoid_: Guess
+
+**Evidence**:
+How an **Agent** checked one acceptance criterion of the **Ticket**, such as a
+test or a command it ran. Done needs evidence for every criterion. AIM checks
+that each one is covered, not that the evidence is true.
+_Avoid_: Proof
+
+**Verdict**:
+A human's judgement of an acceptance criterion the **Ticket** marks for a
+human: accepted or not, with feedback. A rejection leads to rework.
+_Avoid_: Approval, review
+
 **Planner**:
-The part of AIM that makes a **Plan** from the chosen **Tickets**: for each
+The **Component** that makes a **Plan** from the chosen **Tickets**: for each
 **Task** it decides which **Agent setups** may do it, in which order to try
 them, what each will take and the **Limits**, weighing **Quota**, cost and
 time. It judges, and the **Executor** carries the result out.
 
 **Executor**:
-The part of AIM that carries out a **Plan**: it starts each **Task** once
+The **Component** that carries out a **Plan**: it starts each **Task** once
 what it depends on has finished, works out the critical path
 from the **Estimates**, and starts the **Task runs**. When a **Task** starts it
 picks its **Environment setup**: the least busy one with room that meets the
 **Requirements** and where at least one of the **Task**'s **Agent setups** can
-run. It follows rules and never judges.
+run. It follows rules and never judges. A **User** starts it from the CLI or
+the web app.
 _Avoid_: Runner, orchestrator
+
+## Structure
+
+**Component**:
+A part of AIM with one job, such as the agent runner or the **Planner**, that
+the rest of AIM uses only through its interface. It reaches what varies, such
+as a **Harness**, through ports that adapters fill in. In code it is one
+Python package.
+_Avoid_: Module, hexagon, service

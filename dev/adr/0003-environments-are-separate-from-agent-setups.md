@@ -2,7 +2,7 @@
 
 The Environment source below is replaced by Environment setups in ADR 0007.
 
-Where an agent works (the **Environment**) is a module of its own, kept apart
+Where an agent works (the **Environment**) is a component of its own, kept apart
 from how the agent is set up (the **Agent setup**). Any environment can then be
 combined with any agent setup, and the two complexities never mix. Later an
 environment will also cover the host, a sandbox (systemd, container or virtual

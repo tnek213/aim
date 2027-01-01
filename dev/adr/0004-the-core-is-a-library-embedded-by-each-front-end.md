@@ -1,7 +1,7 @@
 # The core is a library embedded by each front end
 
 The files on disk below are one SQLite database, see ADR 0012, and the front
-ends are adapters around the modules, see ADR 0011.
+ends are adapters around the components, see ADR 0011.
 
 AIM's core, the agent runner included, is a Python library. The CLI embeds it
 and works without a server. The web app's backend is a separate process that

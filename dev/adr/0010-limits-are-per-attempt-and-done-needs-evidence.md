@@ -1,5 +1,7 @@
 # Limits are per attempt and done needs evidence
 
+When a task run ends as limit reached is replaced by ADR 0017.
+
 **Limits** belong to each **Attempt**, not to the whole **Task run**. The
 **Planner** sets them from that attempt's own **Estimate** times the headroom
 factor, so a fallback starts with limits that fit it. A task may override them

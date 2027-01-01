@@ -1,7 +1,9 @@
-# Ports and adapters around each module
+# Ports and adapters around each component
+
+The fake harnesses run fixtures as processes, see ADR 0018.
 
 AIM follows ports and adapters (hexagonal architecture), kept light. Each
-module, such as the agent runner, owns the ports it needs as
+component, such as the agent runner, owns the ports it needs as
 `typing.Protocol`s and never imports an adapter. A port exists only where
 something varies, and a real adapter plus a fake counts. There are no
 domain, application and infrastructure folders for each term.
@@ -9,7 +11,7 @@ domain, application and infrastructure folders for each term.
 The CLI and the REST server are driving adapters. Each builds its own set of
 adapters where it starts, and tests build theirs with fakes. Neither holds
 rules of its own: logic that one front end would need and the other lacks
-belongs in a module. The REST server is what a later UI would call, so having
+belongs in a component. The REST server is what a later UI would call, so having
 both front ends from the start shows a UI can be added.
 
 The agent runner's driven ports are:
@@ -25,14 +27,14 @@ The agent runner's driven ports are:
   **Task run** is found. A database adapter, plus an in-memory fake.
 - **Clock**: time for **Limits**, waits and timestamps, so tests do not wait.
 
-The code is laid out by module, with each module's adapters beside it:
+Each component is one Python package, with its adapters beside it:
 `aim/runner/` holds the interface, the logic and `ports.py`, and
-`aim/runner/adapters/` holds the harness adapters and the fakes. Later modules
-such as `aim/planner/` and `aim/executor/` follow the same shape. `aim/store/`
-holds the database adapter, and `aim/cli/` and `aim/api/` the front ends.
-import-linter checks these rules as part of `check`, so a module that imports
-an adapter, or a front end that reaches past a module's interface, fails the
-push.
+`aim/runner/adapters/` holds the harness adapters and the fakes. Later
+components such as `aim/planner/` and `aim/executor/` follow the same shape.
+`aim/store/` holds the database adapter, and `aim/cli/` and `aim/api/` the
+front ends. import-linter checks these rules as part of `check`, so a
+component that imports an adapter, or a front end that reaches past a
+component's interface, fails the push.
 
 Tests run against fake harnesses that replay behaviour seen in real harnesses:
 events, usage, the final answer and failures such as crashes. The fixtures are
@@ -53,9 +55,9 @@ argparse, and the database the standard library's sqlite3.
 - Layered architecture, where the core depends on storage below it. Rejected:
   the harnesses, sandboxes and trackers all vary, and the core must be tested
   without them.
-- Full layers for each module (domain, application, infrastructure).
+- Full layers for each component (domain, application, infrastructure).
   Rejected: ceremony without a second adapter to justify it.
-- A `core/` and an `adapters/` folder for everything. Rejected: one module's
+- A `core/` and an `adapters/` folder for everything. Rejected: one component's
   pieces would be spread across the tree.
 - Fakes at the **Provider** level, under real harnesses. Rejected: slow, and
   needs network shims, for little gain over replayed harness behaviour.

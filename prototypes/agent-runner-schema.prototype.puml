@@ -139,6 +139,18 @@ package "Work" {
     limits_id : bigint <<FK>>
     * output_schema : jsonb
   }
+  entity brief as "brief\n<i>Brief</i>" {
+    * task_id : bigint <<PK, FK>>
+    --
+    * goal : text
+  }
+  entity criterion as "criterion" {
+    * task_id : bigint <<PK, FK>>
+    * number : int <<PK>>
+    --
+    * text : text
+    * verified_by : enum(agent, human)
+  }
   entity requirements as "requirements\n<i>Requirements</i>" {
     * task_id : bigint <<PK, FK>>
     --
@@ -185,7 +197,7 @@ package "Work" {
     * allowed_wait_minutes : numeric
     * started_at : timestamptz
     ended_at : timestamptz
-    outcome : enum(done, needs input, gave up,\n limit reached, failed, cancelled, interrupted)
+    outcome : enum(done, awaiting verification,\n needs input, gave up, limit reached, failed,\n unavailable, cancelled, interrupted)
     answer : jsonb
     handover_id : bigint <<FK>>
     resume_attempt_id : bigint <<FK>>
@@ -205,7 +217,6 @@ package "Work" {
     * fresh_starts : int
     agent_session : text
     final_message : text
-    evidence : jsonb
     transcript_path : text
     minutes : numeric
     ktokens : numeric
@@ -220,6 +231,31 @@ package "Work" {
     * attempt_id : bigint <<FK>>
     * text : text
     * changed_files : text[]
+  }
+  entity evidence as "evidence\n<i>Evidence</i>" {
+    * attempt_id : bigint <<PK, FK>>
+    * criterion_no : int <<PK, FK>>
+    --
+    * kind : enum(command, test,\n inspection, human)
+    command : text
+    * how_checked : text
+  }
+  entity assumption as "assumption\n<i>Assumption</i>" {
+    * id : bigint <<PK>>
+    --
+    * task_run_id : bigint <<FK>>
+    * question : text
+    * assumed : text
+    * why : text
+    correction : text
+  }
+  entity verdict as "verdict\n<i>Verdict</i>" {
+    * task_run_id : bigint <<PK, FK>>
+    * criterion_no : int <<PK, FK>>
+    --
+    * accepted : boolean
+    feedback : text
+    * given_at : timestamptz
   }
 }
 
@@ -266,15 +302,17 @@ package "Environments" {
   }
 }
 
-note as modules
+note as components
   <i>Italic</i>: the glossary term the table stores.
   Tables without one are helpers.
   ..
-  Not stored, since they are parts of AIM and not data:
+  Not stored, since they are <b>Components</b> and not data:
   <b>Planner</b> writes plan, task, estimate, limits.
   <b>Executor</b> writes task_run (allowed wait)
   and picks the environment_setup when a task starts.
-  The agent runner writes attempt, handover.
+  The agent runner writes attempt, handover, evidence
+  and assumption. A human's <b>Verdict</b> and corrected
+  assumptions go with the next task_run (ADR 0015).
   The Harness adapters own estimate_correction and harness_os.
   Load is read live by the Sandbox adapters, never stored.
   An <b>Agent</b> exists only while its attempt runs.
@@ -306,6 +344,8 @@ plan ||--o{ tsk
 tsk ||--o{ task_dependency
 tsk ||--o{ estimate
 tsk ||--o| requirements
+tsk ||--|| brief
+brief ||--|{ criterion
 agent_setup ||--o{ estimate
 instructions ||--o{ tsk
 limits |o--o{ tsk
@@ -319,6 +359,11 @@ task_run ||--o{ attempt
 agent_setup ||--o{ attempt
 quota_reading |o--o{ attempt
 attempt ||--o| handover
+attempt ||--o{ evidence
+criterion ||--o{ evidence
+task_run ||--o{ assumption
+task_run ||--o{ verdict
+criterion ||--o{ verdict
 handover |o--o{ task_run
 
 host ||--o{ sandbox
