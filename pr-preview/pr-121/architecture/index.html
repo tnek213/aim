@@ -524,12 +524,14 @@ or the database, through ports that adapters fill in (ADR 0011). In code a
 component is one Python package.</p>
 <h2 id="components">Components<a class="headerlink" href="#components" title="Permanent link">&para;</a></h2>
 <p>What is not built yet is yellow with a dashed border. The Executor and the
-Planner do not exist at all, so the lines from them are dotted. The runner's
-adapters exist only as fakes so far: no real harness, Sandbox or database.</p>
-<p><img alt="The CLI and the REST server use the agent runner, and later the Executor and the Planner will too. The runner reaches harness adapters, Environments and the Record store, which are only fakes so far. What is not built yet is yellow with a dashed border." src="../diagram-0a00b9333ca48061.png" width="784" /></p>
+Planner do not exist at all, so the lines to and from them are dotted. The
+runner's adapters exist only as fakes so far: no real harness, Sandbox or
+database.</p>
+<p><img alt="The CLI and the REST server use the agent runner, and later they will also start the Executor, which uses the runner and the Planner. The runner reaches harness adapters, Environments and the Record store, which are only fakes so far. What is not built yet is yellow with a dashed border." src="../diagram-05bebaeae68dfe9c.png" width="956" /></p>
 <p>The CLI and the REST server are separate commands, <code>aim</code> and <code>aim-server</code>, and
-never import each other. The Executor and the Planner reach the runner through
-its interface too, like the front ends.</p>
+never import each other. Later they will also start the Executor, which
+carries out a whole Plan. The Executor and the Planner reach the runner
+through its interface too, like the front ends.</p>
 <h2 id="the-agent-runner-and-its-ports">The agent runner and its ports<a class="headerlink" href="#the-agent-runner-and-its-ports" title="Permanent link">&para;</a></h2>
 <p>The runner reaches everything that varies through four ports, and each port
 can be filled by more than one adapter. Green is real, yellow a fake, and grey
