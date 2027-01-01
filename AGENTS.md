@@ -20,6 +20,13 @@ Types are strict: annotate everything and keep `Any` out, explicit or
 implicit. Turn outside data (JSON, environment, files) into typed values at
 the edge. A third-party package without types gets stubs in `typings/`.
 
+## Tests
+
+Tests use only public interfaces, never a private module or name (ADR 0019).
+Never add an exception, a file in `tests/private/` or its entry in
+`pyproject.toml`, unless the user has approved that exact exception in chat.
+Name it in the pull request's title or first line.
+
 ## Decisions
 
 ADRs live in `dev/adr/`. Read those in the area you change, and record a new

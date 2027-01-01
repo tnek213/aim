@@ -29,6 +29,12 @@ class Check:
 CHECKS = [
     Check("lock", ["uv", "lock", "--check"], ["uv", "lock"]),
     Check("lint", ["ruff", "check"], ["ruff", "check", "--fix"]),
+    # Nothing reaches a private part, and a noqa comment cannot excuse it, only an exception in
+    # pyproject.toml (ADR 0019). PLC2701 is a preview rule, so preview is on for this run only.
+    Check(
+        "private parts",
+        ["ruff", "check", "--preview", "--ignore-noqa", "--select", "PLC2701,SLF001"],
+    ),
     Check("format", ["ruff", "format", "--check"], ["ruff", "format"]),
     Check("types (ty)", ["ty", "check"]),
     Check("types (basedpyright)", ["basedpyright"]),
