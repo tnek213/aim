@@ -305,6 +305,32 @@
       
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Glossary
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
     
   
   
@@ -318,10 +344,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
         
           
-          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
             
   
   
@@ -339,8 +365,8 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
-            <label class="md-nav__title" for="__nav_2">
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_3">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -612,19 +638,20 @@
 
 
 <h1 id="architecture">Architecture<a class="headerlink" href="#architecture" title="Permanent link">&para;</a></h1>
-<p>AIM is built from <strong>Components</strong>: parts with one job that the rest of AIM uses
-only through their interface. Each one reaches what varies, such as a harness
-or the database, through ports that adapters fill in (ADR 0011). In code a
-component is one Python package.</p>
+<p>AIM is built from <a href="../glossary/"><strong>Components</strong></a>: parts with one job that the
+rest of AIM uses only through their interface. Each one reaches what varies,
+such as a <a href="../glossary/"><strong>Harness</strong></a> or the database, through ports that
+adapters fill in (ADR 0011). In code a component is one Python package.</p>
 <h2 id="components">Components<a class="headerlink" href="#components" title="Permanent link">&para;</a></h2>
-<p>The Executor and the Planner are not built yet. The runner's adapters exist
-only as fakes so far: no real harness, Sandbox or database. The colors follow
-<a href="../writing-docs/#what-shapes-and-colors-mean">the diagram conventions</a>.</p>
+<p>The <a href="../glossary/"><strong>Executor</strong></a> and the <a href="../glossary/"><strong>Planner</strong></a> are not built
+yet. The runner's adapters exist only as fakes so far: no real harness,
+<a href="../glossary/"><strong>Sandbox</strong></a> or database. The colors follow <a href="../writing-docs/#what-shapes-and-colors-mean">the diagram
+conventions</a>.</p>
 <p><img alt="The CLI and the REST server use the agent runner, and later they will also start the Executor, which uses the runner and the Planner. The runner reaches harness adapters, Environments and the Record store, which are only fakes so far. The Executor and the Planner are not built yet." src="../diagram-02a49aaf5f727c13.png" width="1652" /></p>
 <p>The CLI and the REST server are separate commands, <code>aim</code> and <code>aim-server</code>, and
-never import each other. Later they will also start the Executor, which
-carries out a whole Plan. The Executor and the Planner reach the runner
-through its interface too, like the front ends.</p>
+never import each other. Later they will also start the Executor, which carries
+out a whole <a href="../glossary/"><strong>Plan</strong></a>. The Executor and the Planner reach the
+runner through its interface too, like the front ends.</p>
 <h2 id="the-agent-runner-and-its-ports">The agent runner and its ports<a class="headerlink" href="#the-agent-runner-and-its-ports" title="Permanent link">&para;</a></h2>
 <p>The runner reaches everything that varies through four ports, and each port
 can be filled by more than one adapter.</p>
@@ -636,9 +663,10 @@ output kept beside them in <code>fixtures/observed/</code>.</p>
 adapters or the front ends, the front ends use only the runner's interface and
 adapters, and the two front ends are independent.</p>
 <h2 id="the-walking-skeleton">The walking skeleton<a class="headerlink" href="#the-walking-skeleton" title="Permanent link">&para;</a></h2>
-<p>The runner builds only one path: one Agent setup, one Attempt, done. Every
-other path raises <code>PathNotBuilt</code>, which names the outcome it will return and
-the ADR that decides it, and ends the Task run as errored. Each has a test in
+<p>The runner builds only one path: one <a href="../glossary/"><strong>Agent setup</strong></a>, one
+<a href="../glossary/"><strong>Attempt</strong></a>, done. Every other path raises <code>PathNotBuilt</code>, which
+names the outcome it will return and the ADR that decides it, and ends the
+<a href="../glossary/"><strong>Task run</strong></a> as errored. Each has a test in
 <code>tests/runner/test_paths_not_built.py</code>, marked as an expected failure until a
 ticket builds it. <code>TODO(skeleton)</code> comments mark everything else left out:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>grep<span class="w"> </span>-rn<span class="w"> </span><span class="s2">"TODO(skeleton)"</span><span class="w"> </span>src
