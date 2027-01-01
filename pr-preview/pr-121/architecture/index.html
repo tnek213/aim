@@ -508,8 +508,11 @@ adapters exist only as fakes so far: no real harness, Sandbox or database.</p>
 never import each other. The Executor and the Planner reach the runner through
 its interface too, like the front ends.</p>
 <h2 id="the-agent-runner-and-its-ports">The agent runner and its ports<a class="headerlink" href="#the-agent-runner-and-its-ports" title="Permanent link">&para;</a></h2>
-<p><img alt="Callers use the runner's interface, which uses its private logic, which uses the ports. The fake adapters implement the ports." src="../diagram-2b66fbe99b78e854.png" width="1050" /></p>
-<p>For now every adapter is a fake, in <code>aim.runner.adapters</code>. The fake harness
+<p>The runner reaches everything that varies through four ports, and each port
+can be filled by more than one adapter. Green is real, yellow a fake, and grey
+with a dashed border not built yet.</p>
+<p><img alt="Callers use the agent runner, which uses four ports. Harness: ProcessHarness with fixture scripts, a fake, and later Claude Code, Codex and opencode. Environments: TempFolderEnvironments, a fake, and later Sandboxes. Record store: InMemoryRecordStore, a fake, and later SQLite. Clock: SystemClock, real, and FakeClock for tests." src="../diagram-e0993fe567993d94.png" width="1974" /></p>
+<p>The adapters are in <code>aim.runner.adapters</code>. The fake harness
 runs fixture scripts as processes (ADR 0018), written from real Claude Code
 output kept beside them in <code>fixtures/observed/</code>.</p>
 <p>import-linter checks these rules in <code>check</code>: the runner never imports its
