@@ -1,0 +1,224 @@
+/* A high-contrast look over the theme (Zensical, modern variant), which ships no high-contrast
+   scheme of its own: near-black on white and near-white on near-black, with a deep blue that
+   matches the blue of the diagrams. The palettes in zensical.toml name the colors custom, so none
+   of the theme's named colors applies. Body text, links and code meet WCAG 2.2 AAA (7:1). */
+
+/* Light: white paper, near-black text, deep blue for the header, links and the selected page. */
+[data-md-color-scheme="default"] {
+  --md-hue: 220deg;
+  --md-primary-fg-color: #0b2e6b;
+  --md-primary-fg-color--light: #1d4288;
+  --md-primary-fg-color--dark: #071f4a;
+  --md-primary-bg-color: #ffffff;
+  --md-primary-bg-color--light: #ffffffb3;
+  --md-accent-fg-color: #062a70;
+  --md-accent-fg-color--transparent: #0a3d9e1f;
+  --md-accent-bg-color: #ffffff;
+  --md-accent-bg-color--light: #ffffffb3;
+
+  --md-default-fg-color: #111111;
+  --md-default-fg-color--light: #3d3d3d;
+  --md-default-fg-color--lighter: #11111175;
+  --md-default-fg-color--lightest: #11111124;
+  --md-default-bg-color: #ffffff;
+  --md-default-bg-color--light: #ffffffb3;
+  --md-default-bg-color--lighter: #ffffff4d;
+  --md-default-bg-color--lightest: #ffffff1f;
+
+  --md-typeset-color: #111111;
+  --md-typeset-a-color: #0a3d9e;
+  --md-typeset-mark-color: #ffd54a80;
+  --md-typeset-table-color: #11111133;
+  --md-typeset-table-color--light: #0a3d9e0d;
+  --md-typeset-kbd-color: #fafafa;
+  --md-typeset-kbd-accent-color: #ffffff;
+  --md-typeset-kbd-border-color: #8a8a8a;
+
+  --md-code-fg-color: #111111;
+  --md-code-bg-color: #f2f4f8;
+  --md-code-bg-color--light: #f2f4f8b3;
+  --md-code-bg-color--lighter: #f2f4f84d;
+  --md-code-hl-color: #0a3d9e;
+  --md-code-hl-color--light: #0a3d9e1a;
+  --md-code-hl-number-color: #8c1d10;
+  --md-code-hl-special-color: #8a1c4f;
+  --md-code-hl-function-color: #5b2a86;
+  --md-code-hl-constant-color: #5b2a86;
+  --md-code-hl-keyword-color: #0a3d9e;
+  --md-code-hl-string-color: #6b3f00;
+  --md-code-hl-comment-color: #474747;
+  --md-code-hl-operator-color: #333333;
+  --md-code-hl-punctuation-color: #333333;
+  --md-code-hl-generic-color: #333333;
+  --md-code-hl-variable-color: #333333;
+
+  --md-admonition-fg-color: #111111;
+  --md-admonition-bg-color: #ffffff;
+  --md-footer-fg-color: #111111;
+  --md-footer-bg-color: #eef1f6;
+  --md-footer-bg-color--dark: #e3e8f0;
+
+  /* the search dialog draws in a shadow root of its own, from these RGB triples */
+  --color-foreground: 17 17 17;
+  --color-background: 255 255 255;
+  --color-background-subtle: 242 244 248;
+  --color-backdrop: 255 255 255;
+
+  /* the site's own: the header bar, the selected page in the navigation and table headings */
+  --aim-header-fg-color: #ffffff;
+  --aim-header-bg-color: #0b2e6b;
+  --aim-header-search-color: #ffffff26;
+  --aim-header-search-color--hover: #ffffff3d;
+  --aim-nav-active-fg-color: #0a3d9e;
+  --aim-nav-active-bg-color: #e6ecf8;
+  --aim-table-head-color: #eef1f6;
+}
+
+/* Dark: near-black, near-white text, a light blue for links and the selected page. */
+[data-md-color-scheme="slate"] {
+  --md-hue: 220deg;
+  --md-primary-fg-color: #121a2b;
+  --md-primary-fg-color--light: #23304a;
+  --md-primary-fg-color--dark: #0a101c;
+  --md-primary-bg-color: #ffffff;
+  --md-primary-bg-color--light: #ffffffb3;
+  --md-accent-fg-color: #c3dbff;
+  --md-accent-fg-color--transparent: #9cc2ff1f;
+  --md-accent-bg-color: #0b0f17;
+  --md-accent-bg-color--light: #0b0f17b3;
+
+  --md-default-fg-color: #f2f2f2;
+  --md-default-fg-color--light: #c8c8c8;
+  --md-default-fg-color--lighter: #f2f2f275;
+  --md-default-fg-color--lightest: #f2f2f224;
+  --md-default-bg-color: #0b0f17;
+  --md-default-bg-color--light: #0b0f17b3;
+  --md-default-bg-color--lighter: #0b0f174d;
+  --md-default-bg-color--lightest: #0b0f171f;
+
+  --md-typeset-color: #f2f2f2;
+  --md-typeset-a-color: #9cc2ff;
+  --md-typeset-mark-color: #ffd54a52;
+  --md-typeset-table-color: #f2f2f233;
+  --md-typeset-table-color--light: #9cc2ff0f;
+  --md-typeset-kbd-color: #f2f2f21f;
+  --md-typeset-kbd-accent-color: #f2f2f233;
+  --md-typeset-kbd-border-color: #000000;
+
+  --md-code-fg-color: #f2f2f2;
+  --md-code-bg-color: #161d2b;
+  --md-code-bg-color--light: #161d2be6;
+  --md-code-bg-color--lighter: #161d2b8a;
+  --md-code-hl-color: #9cc2ff;
+  --md-code-hl-color--light: #9cc2ff1a;
+  --md-code-hl-number-color: #ffab91;
+  --md-code-hl-special-color: #ff9cc7;
+  --md-code-hl-function-color: #d7b8ff;
+  --md-code-hl-constant-color: #d7b8ff;
+  --md-code-hl-keyword-color: #9cc2ff;
+  --md-code-hl-string-color: #f2cc80;
+  --md-code-hl-comment-color: #b8b8b8;
+  --md-code-hl-operator-color: #d0d0d0;
+  --md-code-hl-punctuation-color: #d0d0d0;
+  --md-code-hl-generic-color: #d0d0d0;
+  --md-code-hl-variable-color: #d0d0d0;
+
+  --md-admonition-fg-color: #f2f2f2;
+  --md-admonition-bg-color: #0b0f17;
+  --md-footer-fg-color: #f2f2f2;
+  --md-footer-bg-color: #05080d;
+  --md-footer-bg-color--dark: #000000;
+
+  --color-foreground: 242 242 242;
+  --color-background: 18 26 43;
+  --color-background-subtle: 22 29 43;
+  --color-backdrop: 5 8 13;
+
+  --aim-header-fg-color: #ffffff;
+  --aim-header-bg-color: #121a2b;
+  --aim-header-search-color: #ffffff1a;
+  --aim-header-search-color--hover: #ffffff2e;
+  --aim-nav-active-fg-color: #c3dbff;
+  --aim-nav-active-bg-color: #1a2740;
+  --aim-table-head-color: #161d2b;
+}
+
+/* the theme draws the headings of the dark scheme pure white, the text's near-white fits better */
+[data-md-color-scheme="slate"] .md-typeset :is(h1, h2, h3, h4, h5, h6) {
+  color: #f2f2f2;
+}
+
+body {
+  color: var(--md-default-fg-color);
+  background-color: var(--md-default-bg-color);
+}
+
+/* a solid bar, in place of the theme's see-through one */
+.md-header,
+.md-tabs {
+  color: var(--aim-header-fg-color);
+  background-color: var(--aim-header-bg-color);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+[data-md-color-scheme] .md-header__title,
+.md-header .md-source {
+  color: var(--aim-header-fg-color);
+}
+
+.md-header .md-header__button.focus-visible,
+.md-header .md-source.focus-visible,
+.md-header .md-search__button.focus-visible {
+  outline-color: var(--aim-header-fg-color);
+}
+
+.md-header .md-search__button,
+.md-header .md-search__button:focus,
+.md-header .md-search__button:hover {
+  color: var(--aim-header-fg-color);
+}
+
+.md-header .md-search__button:before {
+  background-color: var(--aim-header-fg-color);
+}
+
+.md-header .md-search__button:after {
+  color: var(--aim-header-fg-color);
+  background-color: var(--aim-header-search-color);
+}
+
+@media screen and (min-width: 45em) {
+  .md-header .md-search__button {
+    background-color: var(--aim-header-search-color);
+  }
+
+  .md-header .md-search__button:focus,
+  .md-header .md-search__button:hover {
+    background-color: var(--aim-header-search-color--hover);
+  }
+}
+
+.md-nav--primary .md-nav__item .md-nav__link--active {
+  color: var(--aim-nav-active-fg-color);
+  background-color: var(--aim-nav-active-bg-color);
+}
+
+/* links stay underlined, so they do not rely on color alone */
+.md-typeset a {
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
+
+.md-typeset a:focus,
+.md-typeset a:hover {
+  text-decoration-thickness: .12em;
+}
+
+.md-typeset table:not([class]) th {
+  background-color: var(--aim-table-head-color);
+}
+
+.md-footer-meta {
+  background-color: var(--md-footer-bg-color);
+}

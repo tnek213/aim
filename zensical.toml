@@ -5,6 +5,8 @@
 [project]
 site_name = "AIM"
 docs_dir = "docs"
+# a high-contrast palette for each of the two color schemes
+extra_css = ["assets/stylesheets/theme.css"]
 repo_url = "https://github.com/tnek213/aim"
 repo_name = "tnek213/aim"
 
@@ -19,6 +21,31 @@ language = "en"
 custom_dir = "overrides"
 # no fonts from Google Fonts, so a page loads nothing from another host
 font = false
+
+# the first palette follows the system, the toggle steps through light and dark. The colors are
+# custom: docs/assets/stylesheets/theme.css sets them for the schemes default and slate
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to system preference"
 
 # only what renders without a script or a picture from another host, which
 # docs-site checks on every built page: a mermaid block would load a script
