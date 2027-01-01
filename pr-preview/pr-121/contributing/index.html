@@ -62,6 +62,23 @@
     
     
   <style>
+    /* the theme's 61rem leaves a narrow column between the two sidebars */
+    .md-grid {
+      max-width: 80rem;
+    }
+    /* running text keeps a readable line length, while pictures, tables and code keep the whole column */
+    .md-typeset p:not(:has(img)),
+    .md-typeset li:not(:has(img, table, pre)),
+    .md-typeset :is(h1, h2, h3, h4, h5, h6),
+    .md-typeset blockquote:not(:has(img, table, pre)),
+    .md-typeset .admonition:not(:has(img, table, pre)),
+    .md-typeset details:not(:has(img, table, pre)) {
+      max-width: 72ch;
+    }
+    .md-typeset table p,
+    .md-typeset table li {
+      max-width: none;
+    }
     .md-typeset img[data-zoom] {
       cursor: zoom-in;
     }
