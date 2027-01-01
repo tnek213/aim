@@ -1,46 +1,123 @@
 # Architecture
 
 AIM is built from **Components**: parts with one job that the rest of AIM uses
-only through their interface. Each one reaches what varies, such as a harness
-or the database, through ports that adapters fill in (ADR 0011). In code a
-component is one Python package.
+only through their interface. Each one reaches what varies, such as a
+**Harness** or the database, through ports that adapters fill in (ADR 0011). In
+code a component is one Python package.
 
 ## Components
 
-Only the runner exists so far. The others are drawn with dashed lines.
+A web UI, **Users** with sign-in and sharing, the **Executor** and the
+**Planner** are not built yet. The runner's adapters exist only as fakes so far:
+no real harness, **Sandbox** or database, which will be SQLite. The colors
+follow [the diagram conventions](writing-docs.md#what-shapes-and-colors-mean).
 
-```mermaid
-flowchart LR
-    cli["aim (aim.cli)"] --> runner
-    api["aim-server (aim.api)"] --> runner
-    executor["Executor (later)"] -.-> runner
-    executor -.-> planner["Planner and Ticket sources (later)"]
-    planner -.-> runner
-    runner["Agent runner (aim.runner)"] --> harnesses["Harness adapters"]
-    runner --> environments["Environments and Sandboxes"]
-    runner --> store["Record store"]
+```d2 alt="The CLI and the REST server use the agent runner. Later a web UI will use the REST server, both commands will use Users, and they will start the Executor, which uses the runner and the Planner. The runner reaches harness adapters with Quota, Environments and the Record store, which are only fakes so far, and the Record store will use SQLite. The web UI, Users, the Executor and the Planner are not built yet."
+vars: {
+  d2-config: {
+    layout-engine: elk
+  }
+}
+classes: {
+  exists: {style: {fill: "#E8EEFF"; stroke: "#4A5FC1"; bold: false}}
+  focus: {style: {fill: "#E8EEFF"; stroke: "#4A5FC1"; stroke-width: 3; bold: true}}
+  fake: {style: {fill: "#FFF3B0"; stroke: "#B08800"; bold: false}}
+  later: {style: {fill: "#F2F2F2"; stroke: "#999999"; stroke-dash: 4; font-color: "#666666"; bold: false}}
+  group: {style: {fill: "#FAFAFA"; stroke: "#BBBBBB"}}
+  not-yet: {style: {stroke: "#999999"; stroke-dash: 4}}
+}
+direction: right
+
+web: "Web UI (later)" {class: later}
+cli: "aim (aim.cli)" {class: exists}
+api: "aim-server (aim.api)" {class: exists}
+users: "Users (later)" {class: later}
+executor: "Executor (later)" {class: later}
+planner: "Planner and Ticket sources (later)" {class: later}
+runner: "Agent runner (aim.runner)" {class: focus}
+harnesses: "Harness adapters and Quota (fakes only)" {class: fake}
+environments: "Environments and Sandboxes (fakes only)" {class: fake}
+store: "Record store (fakes only, later SQLite)" {class: fake}
+
+web -> api {class: not-yet}
+cli -> users {class: not-yet}
+api -> users {class: not-yet}
+cli -> runner
+api -> runner
+cli -> executor {class: not-yet}
+api -> executor {class: not-yet}
+executor -> runner {class: not-yet}
+executor -> planner {class: not-yet}
+planner -> runner {class: not-yet}
+runner -> harnesses
+runner -> environments
+runner -> store
 ```
 
 The CLI and the REST server are separate commands, `aim` and `aim-server`, and
-never import each other. The Executor and the Planner reach the runner through
-its interface too, like the front ends.
+never import each other. Later they will also start the Executor, which carries
+out a whole **Plan**. The Executor and the Planner reach the runner through its
+interface too, like the front ends.
 
 ## The agent runner and its ports
 
-```mermaid
-flowchart LR
-    callers["aim, aim-server, later the Executor"] --> interface
-    subgraph runner ["aim.runner"]
-        interface["interface (__init__)"] --> logic["logic (private _ modules)"]
-        logic --> ports["ports.py: Harness, Environments, Record store, Clock"]
-    end
-    process["ProcessHarness and fixture scripts"] -- implements --> ports
-    folders["TempFolderEnvironments"] -- implements --> ports
-    memory["InMemoryRecordStore"] -- implements --> ports
-    clocks["SystemClock, FakeClock"] -- implements --> ports
+The runner reaches everything that varies through four ports, and each port
+can be filled by more than one adapter.
+
+```d2 alt="Callers use the agent runner, which uses four ports. Harness: ProcessHarness with fixture scripts, a fake, and later Claude Code, Codex and opencode. Environments: TempFolderEnvironments, a fake, and later Sandboxes. Record store: InMemoryRecordStore, a fake, and later SQLite. Clock: SystemClock, real, and FakeClock for tests."
+vars: {
+  d2-config: {
+    layout-engine: elk
+  }
+}
+classes: {
+  exists: {style: {fill: "#E8EEFF"; stroke: "#4A5FC1"; bold: false}}
+  focus: {style: {fill: "#E8EEFF"; stroke: "#4A5FC1"; stroke-width: 3; bold: true}}
+  fake: {style: {fill: "#FFF3B0"; stroke: "#B08800"; bold: false}}
+  later: {style: {fill: "#F2F2F2"; stroke: "#999999"; stroke-dash: 4; font-color: "#666666"; bold: false}}
+  group: {style: {fill: "#FAFAFA"; stroke: "#BBBBBB"}}
+  not-yet: {style: {stroke: "#999999"; stroke-dash: 4}}
+}
+direction: down
+
+callers: Callers {
+  class: group
+  aim: aim {class: exists}
+  server: aim-server {class: exists}
+  executor: "Executor (later)" {class: later}
+}
+
+runner: "Agent runner (aim.runner)\nuses these ports, never an adapter" {class: focus}
+
+harness: "Harness port" {
+  class: group
+  fake: "ProcessHarness\n+ fixture scripts" {class: fake}
+  later: "Claude Code\nCodex\nopencode" {class: later}
+}
+environments: "Environments port" {
+  class: group
+  fake: TempFolderEnvironments {class: fake}
+  later: "Sandbox: none, systemd,\ncontainer, VM" {class: later}
+}
+records: "Record store port" {
+  class: group
+  fake: InMemoryRecordStore {class: fake}
+  later: "SQLite" {class: later}
+}
+clock: "Clock port" {
+  class: group
+  real: SystemClock {class: exists}
+  fake: "FakeClock (tests)" {class: fake}
+}
+
+callers -> runner
+runner -> harness
+runner -> environments
+runner -> records
+runner -> clock
 ```
 
-For now every adapter is a fake, in `aim.runner.adapters`. The fake harness
+The adapters are in `aim.runner.adapters`. The fake harness
 runs fixture scripts as processes (ADR 0018), written from real Claude Code
 output kept beside them in `fixtures/observed/`.
 
@@ -50,11 +127,12 @@ adapters, and the two front ends are independent.
 
 ## The walking skeleton
 
-The runner builds only one path: one Agent setup, one Attempt, done. Every
-other path raises `PathNotBuilt`, which names the outcome it will return and
-the ADR that decides it, and ends the Task run as errored. Each has a test in
-`tests/runner/test_paths_not_built.py`, marked as an expected failure until a
-ticket builds it. `TODO(skeleton)` comments mark everything else left out:
+The runner builds only one path: one **Agent setup**, one **Attempt**, done.
+Every other path raises `PathNotBuilt`, which names the outcome it will return
+and the ADR that decides it, and ends the **Task run** as errored. Each has a
+test in `tests/runner/test_paths_not_built.py`, marked as an expected failure
+until a ticket builds it. `TODO(skeleton)` comments mark everything else left
+out:
 
 ```sh
 grep -rn "TODO(skeleton)" src

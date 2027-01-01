@@ -189,7 +189,8 @@ what it depends on has finished, works out the critical path
 from the **Estimates**, and starts the **Task runs**. When a **Task** starts it
 picks its **Environment setup**: the least busy one with room that meets the
 **Requirements** and where at least one of the **Task**'s **Agent setups** can
-run. It follows rules and never judges.
+run. It follows rules and never judges. A **User** starts it from the CLI or
+the web app.
 _Avoid_: Runner, orchestrator
 
 ## Structure

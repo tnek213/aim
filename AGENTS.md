@@ -30,6 +30,11 @@ lasting decision as a new ADR.
 Wrap prose at 80 characters by hand, since `markdownlint --fix` does not
 rewrap.
 
+## Docs
+
+Follow `docs/writing-docs.md` when you write docs, above all its diagram
+conventions, so every diagram uses the same shapes and colors.
+
 ## Security
 
 The repo is public. Never put details that help an attacker in an issue, PR,

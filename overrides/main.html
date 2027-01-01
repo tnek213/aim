@@ -1,0 +1,100 @@
+{#- A wider content column than the theme's, for pictures, tables and code, while text keeps a
+readable line length. A picture shown smaller than it is opens larger on a click. Inline, from
+no CDN, as the site loads nothing from another host (scripts/docs-site.py checks it). -#}
+{% extends "base.html" %}
+
+{% block extrahead %}
+  <style>
+    /* the theme's 61rem leaves a narrow column between the two sidebars */
+    .md-grid {
+      max-width: 80rem;
+    }
+    /* running text keeps a readable line length, while pictures, tables and code keep the whole column */
+    .md-typeset p:not(:has(img)),
+    .md-typeset li:not(:has(img, table, pre)),
+    .md-typeset :is(h1, h2, h3, h4, h5, h6),
+    .md-typeset blockquote:not(:has(img, table, pre)),
+    .md-typeset .admonition:not(:has(img, table, pre)),
+    .md-typeset details:not(:has(img, table, pre)) {
+      max-width: 72ch;
+    }
+    .md-typeset table p,
+    .md-typeset table li {
+      max-width: none;
+    }
+    .md-typeset img[data-zoom] {
+      cursor: zoom-in;
+    }
+    dialog[data-zoom] {
+      max-width: none;
+      max-height: none;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: zoom-out;
+    }
+    dialog[data-zoom]::backdrop {
+      background-color: rgba(0, 0, 0, .8);
+    }
+    dialog[data-zoom] img {
+      display: block;
+      max-width: calc(100vw - 2rem);
+      max-height: calc(100vh - 2rem);
+      box-shadow: none;
+    }
+  </style>
+{% endblock %}
+
+{% block scripts %}
+  {{ super() }}
+  <script>
+    (() => {
+      // A picture shown smaller than it is opens at its full size (or the window's) in a dialog,
+      // on a click or on Enter or Space, and a click or Escape closes it.
+      const dialog = document.createElement("dialog");
+      dialog.dataset.zoom = "";
+      dialog.setAttribute("aria-label", "Larger picture");
+      const large = document.createElement("img");
+      dialog.append(large);
+      document.body.append(dialog);
+      dialog.addEventListener("click", () => dialog.close());
+      const images = [...document.querySelectorAll("article.md-content__inner img")]
+        .filter((image) => !image.closest("a"));
+      const mark = (image) => {
+        const smaller = image.naturalWidth > image.clientWidth + 1;
+        image.toggleAttribute("data-zoom", smaller);
+        if (smaller) {
+          image.tabIndex = 0;
+          image.setAttribute("role", "button");
+          image.title = "Show larger";
+        } else {
+          image.removeAttribute("tabindex");
+          image.removeAttribute("role");
+          image.removeAttribute("title");
+        }
+      };
+      for (const image of images) {
+        if (image.complete) mark(image);
+        image.addEventListener("load", () => mark(image));
+      }
+      window.addEventListener("resize", () => images.forEach(mark));
+      const open = (image) => {
+        large.src = image.src;
+        large.alt = image.alt;
+        dialog.setAttribute("aria-label", image.alt ? `Larger picture: ${image.alt}` : "Larger picture");
+        dialog.showModal();
+      };
+      document.addEventListener("click", (event) => {
+        const image = event.target.closest("img[data-zoom]");
+        if (image) open(image);
+      });
+      document.addEventListener("keydown", (event) => {
+        const image = event.target.closest?.("img[data-zoom]");
+        if (image && (event.key === "Enter" || event.key === " ")) {
+          event.preventDefault();
+          open(image);
+        }
+      });
+    })();
+  </script>
+{% endblock %}

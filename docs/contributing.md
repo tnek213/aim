@@ -35,7 +35,7 @@ never in a public issue or pull request.
 The commands in `dev/commands` (such as `ruff`, `uv` and `zensical`) run in a
 dev container through the shims in `dev/bin`, or natively with
 `DEVTOOL_ENGINE=none`. See
-[ADR 0001](https://github.com/tnek213/aim/blob/main/dev/adr/0001-docker-is-a-dev-convenience-only.md).
+ADR 0001.
 
 ### Editor
 
@@ -46,11 +46,16 @@ versions come from the same `uv.lock` as in the container. ty is the language
 server (go to definition, types), so Pylance stays off. The extensions are in
 `.vscode/extensions.json`.
 
+### Docs
+
+See [Writing docs](writing-docs.md) for how to build the site and draw
+diagrams.
+
 ### Ports are not published yet
 
 The container publishes no ports, so a server started in it cannot be reached
 from the host. That rules out `zensical serve`, a FastAPI dev server and
-`playwright show-trace` for now. Use `zensical build` and open
+`playwright show-trace` for now. Use `docs-site build site` and open
 `site/index.html` instead.
 
 The plan:

@@ -19,6 +19,9 @@ SIGNALS = [
     if name in signal.Signals.__members__
 ]
 
+# the project's own settings, such as AIM_KROKI_URL, reach the tools in the container too
+PASSED_ENV = [arg for name in os.environ if name.startswith("AIM_") for arg in ("--env", name)]
+
 IMAGE_HASH = hashlib.sha256(
     b"".join(f.read_bytes() for f in sorted(IMAGE_DIR.iterdir()))
 ).hexdigest()[:12]
@@ -113,6 +116,7 @@ def run(tool: str, args: list[str], cwd: Path) -> int:
             container_path(cwd),
             "--env",
             "TERM",
+            *PASSED_ENV,
             CONTAINER,
             "devtools-run",
             run_id,
