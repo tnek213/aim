@@ -7,18 +7,22 @@ component is one Python package.
 
 ## Components
 
-Only the runner exists so far. The others are drawn with dashed lines.
+What is not built yet is yellow with a dashed border. The Executor and the
+Planner do not exist at all, so the lines from them are dotted. The runner's
+adapters exist only as fakes so far: no real harness, Sandbox or database.
 
-```mermaid alt="The CLI and the REST server use the agent runner, and later the Executor and the Planner will too. The runner reaches harness adapters, Environments and the Record store."
+```mermaid alt="The CLI and the REST server use the agent runner, and later the Executor and the Planner will too. The runner reaches harness adapters, Environments and the Record store, which are only fakes so far. What is not built yet is yellow with a dashed border."
 flowchart LR
     cli["aim (aim.cli)"] --> runner
     api["aim-server (aim.api)"] --> runner
     executor["Executor (later)"] -.-> runner
     executor -.-> planner["Planner and Ticket sources (later)"]
     planner -.-> runner
-    runner["Agent runner (aim.runner)"] --> harnesses["Harness adapters"]
-    runner --> environments["Environments and Sandboxes"]
-    runner --> store["Record store"]
+    runner["Agent runner (aim.runner)"] --> harnesses["Harness adapters (fakes only)"]
+    runner --> environments["Environments and Sandboxes (fakes only)"]
+    runner --> store["Record store (fakes only)"]
+    classDef notBuilt fill:#fff3b0,stroke:#b08800,stroke-width:2px,stroke-dasharray:6 4
+    class executor,planner,harnesses,environments,store notBuilt
 ```
 
 The CLI and the REST server are separate commands, `aim` and `aim-server`, and
