@@ -16,7 +16,7 @@
         <link rel="prev" href="./..">
       
       
-        <link rel="next" href="../architecture/">
+        <link rel="next" href="../writing-docs/">
       
       
         
@@ -448,6 +448,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../writing-docs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Writing docs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../architecture/" class="md-nav__link">
         
   
@@ -655,20 +682,8 @@ versions come from the same <code>uv.lock</code> as in the container. ty is the 
 server (go to definition, types), so Pylance stays off. The extensions are in
 <code>.vscode/extensions.json</code>.</p>
 <h3 id="docs">Docs<a class="headerlink" href="#docs" title="Permanent link">&para;</a></h3>
-<p><code>docs-site build</code> builds the site from <code>docs/</code> and fails on any warning, a
-page the nav in <code>zensical.toml</code> leaves out, or a page that loads anything from
-another host. <code>check</code> runs it. Each pull request from a branch of this repo
-gets a preview of its site, linked in a comment, and <code>main</code> is published on
-GitHub Pages.</p>
-<p>A diagram is a fenced code block whose language is a
-<a href="https://kroki.io/">Kroki</a> diagram type, with the alt text after it:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="sb">```plantuml</span><span class="w"> </span>alt="What the diagram shows"
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="s">A -&gt; B</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="sb">```</span>
-</code></pre></div>
-<p>The build renders it through Kroki (set <code>AIM_KROKI_URL</code> to use your own
-server) and puts a PNG in its place. Each PNG is cached in <code>.cache/kroki/</code>, so
-a later build needs no network. See <code>scripts/docs-site.py</code> for the details.</p>
+<p>See <a href="../writing-docs/">Writing docs</a> for how to build the site and draw
+diagrams.</p>
 <h3 id="ports-are-not-published-yet">Ports are not published yet<a class="headerlink" href="#ports-are-not-published-yet" title="Permanent link">&para;</a></h3>
 <p>The container publishes no ports, so a server started in it cannot be reached
 from the host. That rules out <code>zensical serve</code>, a FastAPI dev server and
