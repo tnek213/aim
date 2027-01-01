@@ -500,8 +500,10 @@ only through their interface. Each one reaches what varies, such as a harness
 or the database, through ports that adapters fill in (ADR 0011). In code a
 component is one Python package.</p>
 <h2 id="components">Components<a class="headerlink" href="#components" title="Permanent link">&para;</a></h2>
-<p>Only the runner exists so far. The others are drawn with dashed lines.</p>
-<p><img alt="The CLI and the REST server use the agent runner, and later the Executor and the Planner will too. The runner reaches harness adapters, Environments and the Record store." src="../diagram-10809dde2d2535ff.png" width="764" /></p>
+<p>What is not built yet is yellow with a dashed border. The Executor and the
+Planner do not exist at all, so the lines from them are dotted. The runner's
+adapters exist only as fakes so far: no real harness, Sandbox or database.</p>
+<p><img alt="The CLI and the REST server use the agent runner, and later the Executor and the Planner will too. The runner reaches harness adapters, Environments and the Record store, which are only fakes so far. What is not built yet is yellow with a dashed border." src="../diagram-0a00b9333ca48061.png" width="784" /></p>
 <p>The CLI and the REST server are separate commands, <code>aim</code> and <code>aim-server</code>, and
 never import each other. The Executor and the Planner reach the runner through
 its interface too, like the front ends.</p>
