@@ -1,5 +1,7 @@
 [project]
-name = "aim"
+# The PyPI name "aim" belongs to an unrelated project, so the distribution has its own name.
+# The command and the import package are still aim.
+name = "aim-ai-management"
 version = "0.0.0"
 requires-python = ">=3.13"
 license = "MIT"
@@ -31,6 +33,9 @@ dev = [
 
 [tool.uv]
 required-version = ">=0.14"
+
+[tool.uv.build-backend]
+module-name = "aim"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
