@@ -7,12 +7,13 @@ adapters fill in (ADR 0011). In code a component is one Python package.
 
 ## Components
 
-The [**Executor**](glossary.md) and the [**Planner**](glossary.md) are not built
+A web UI, [**Users**](glossary.md) with sign-in and sharing, the
+[**Executor**](glossary.md) and the [**Planner**](glossary.md) are not built
 yet. The runner's adapters exist only as fakes so far: no real harness,
-[**Sandbox**](glossary.md) or database. The colors follow [the diagram
-conventions](writing-docs.md#what-shapes-and-colors-mean).
+[**Sandbox**](glossary.md) or database, which will be SQLite. The colors follow
+[the diagram conventions](writing-docs.md#what-shapes-and-colors-mean).
 
-```d2 alt="The CLI and the REST server use the agent runner, and later they will also start the Executor, which uses the runner and the Planner. The runner reaches harness adapters, Environments and the Record store, which are only fakes so far. The Executor and the Planner are not built yet."
+```d2 alt="The CLI and the REST server use the agent runner. Later a web UI will use the REST server, both commands will use Users, and they will start the Executor, which uses the runner and the Planner. The runner reaches harness adapters with Quota, Environments and the Record store, which are only fakes so far, and the Record store will use SQLite. The web UI, Users, the Executor and the Planner are not built yet."
 vars: {
   d2-config: {
     layout-engine: elk
@@ -28,15 +29,20 @@ classes: {
 }
 direction: right
 
+web: "Web UI (later)" {class: later}
 cli: "aim (aim.cli)" {class: exists}
 api: "aim-server (aim.api)" {class: exists}
+users: "Users (later)" {class: later}
 executor: "Executor (later)" {class: later}
 planner: "Planner and Ticket sources (later)" {class: later}
 runner: "Agent runner (aim.runner)" {class: focus}
-harnesses: "Harness adapters (fakes only)" {class: fake}
+harnesses: "Harness adapters and Quota (fakes only)" {class: fake}
 environments: "Environments and Sandboxes (fakes only)" {class: fake}
-store: "Record store (fakes only)" {class: fake}
+store: "Record store (fakes only, later SQLite)" {class: fake}
 
+web -> api {class: not-yet}
+cli -> users {class: not-yet}
+api -> users {class: not-yet}
 cli -> runner
 api -> runner
 cli -> executor {class: not-yet}
