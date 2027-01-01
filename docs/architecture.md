@@ -9,7 +9,7 @@ component is one Python package.
 
 Only the runner exists so far. The others are drawn with dashed lines.
 
-```mermaid
+```mermaid alt="The CLI and the REST server use the agent runner, and later the Executor and the Planner will too. The runner reaches harness adapters, Environments and the Record store."
 flowchart LR
     cli["aim (aim.cli)"] --> runner
     api["aim-server (aim.api)"] --> runner
@@ -27,7 +27,7 @@ its interface too, like the front ends.
 
 ## The agent runner and its ports
 
-```mermaid
+```mermaid alt="Callers use the runner's interface, which uses its private logic, which uses the ports. The fake adapters implement the ports."
 flowchart LR
     callers["aim, aim-server, later the Executor"] --> interface
     subgraph runner ["aim.runner"]

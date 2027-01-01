@@ -46,11 +46,31 @@ versions come from the same `uv.lock` as in the container. ty is the language
 server (go to definition, types), so Pylance stays off. The extensions are in
 `.vscode/extensions.json`.
 
+### Docs
+
+`docs-site build` builds the site from `docs/` and fails on any warning, a
+page the nav in `zensical.toml` leaves out, or a page that loads anything from
+another host. `check` runs it. Each pull request gets a preview of its site,
+linked in a comment, and `main` is published on GitHub Pages.
+
+A diagram is a fenced code block whose language is a
+[Kroki](https://kroki.io/) diagram type, with the alt text after it:
+
+````markdown
+```plantuml alt="What the diagram shows"
+A -> B
+```
+````
+
+The build renders it through Kroki (set `AIM_KROKI_URL` to use your own
+server) and puts a PNG in its place. Each PNG is cached in `.cache/kroki/`, so
+a later build needs no network. See `scripts/docs-site.py` for the details.
+
 ### Ports are not published yet
 
 The container publishes no ports, so a server started in it cannot be reached
 from the host. That rules out `zensical serve`, a FastAPI dev server and
-`playwright show-trace` for now. Use `zensical build` and open
+`playwright show-trace` for now. Use `docs-site build site` and open
 `site/index.html` instead.
 
 The plan:

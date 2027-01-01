@@ -35,7 +35,7 @@ CHECKS = [
     Check("imports", ["lint-imports", "--no-cache"]),
     Check("markdown", MARKDOWNLINT, [*MARKDOWNLINT, "--fix"]),
     Check("tests", ["pytest", "--quiet"]),
-    Check("docs", ["zensical", "build"]),
+    Check("docs", ["python", "scripts/docs-site.py", "build"]),
 ]
 
 

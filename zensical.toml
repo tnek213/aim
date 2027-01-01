@@ -1,6 +1,7 @@
-# The documentation site, built from docs/ with `zensical build` and previewed
-# with `zensical serve`. Pages will be grouped the Diátaxis way:
-# Tutorial, How-to guides, Reference and Explanation.
+# The documentation site: docs-site builds it (scripts/docs-site.py), and
+# .github/workflows/docs.yml publishes it on GitHub Pages, with a preview per
+# pull request. Pages will be grouped the Diátaxis way: Tutorial, How-to
+# guides, Reference and Explanation.
 [project]
 site_name = "AIM"
 docs_dir = "docs"
@@ -11,3 +12,22 @@ nav = [
   { "Home" = "index.md" },
   { "For contributors" = ["contributing.md", "architecture.md"] },
 ]
+
+[project.theme]
+language = "en"
+# no fonts from Google Fonts, so a page loads nothing from another host
+font = false
+
+# only what renders without a script or a picture from another host, which
+# docs-site checks on every built page: a mermaid block would load a script
+# from a CDN, so diagrams are Kroki blocks that docs-site turns into pictures
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+md_in_html = {}
+toc.permalink = true
+pymdownx.highlight.anchor_linenums = true
+pymdownx.inlinehilite = {}
+# a code block even when its info string holds an option it does not know,
+# such as a diagram's alt="..."
+pymdownx.superfences.relaxed_headers = true
