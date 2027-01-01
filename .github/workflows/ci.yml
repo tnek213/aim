@@ -1,0 +1,38 @@
+# Runs check, every check the pre-push hook runs, on every push to main, every
+# pull request and on demand. Its job ci is the status check main requires.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.run_id || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      # setup-uv publishes no major version tag, only full versions
+      # v10.4.2
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+      # Node runs markdownlint, installed from the lock file in dev/markdownlint
+      # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: "24"
+      # the docs' diagrams are drawn with these fonts, as in the dev image
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-dejavu-core fonts-adobe-sourcesans3
+      # uv run puts the locked tools (ruff, ty, pytest and the rest) on PATH
+      - run: uv run --locked python scripts/check.py
