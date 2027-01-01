@@ -8,14 +8,17 @@ component is one Python package.
 ## Components
 
 What is not built yet is yellow with a dashed border. The Executor and the
-Planner do not exist at all, so the lines from them are dotted. The runner's
-adapters exist only as fakes so far: no real harness, Sandbox or database.
+Planner do not exist at all, so the lines to and from them are dotted. The
+runner's adapters exist only as fakes so far: no real harness, Sandbox or
+database.
 
-```mermaid alt="The CLI and the REST server use the agent runner, and later the Executor and the Planner will too. The runner reaches harness adapters, Environments and the Record store, which are only fakes so far. What is not built yet is yellow with a dashed border."
+```mermaid alt="The CLI and the REST server use the agent runner, and later they will also start the Executor, which uses the runner and the Planner. The runner reaches harness adapters, Environments and the Record store, which are only fakes so far. What is not built yet is yellow with a dashed border."
 flowchart LR
     cli["aim (aim.cli)"] --> runner
     api["aim-server (aim.api)"] --> runner
-    executor["Executor (later)"] -.-> runner
+    cli -.-> executor["Executor (later)"]
+    api -.-> executor
+    executor -.-> runner
     executor -.-> planner["Planner and Ticket sources (later)"]
     planner -.-> runner
     runner["Agent runner (aim.runner)"] --> harnesses["Harness adapters (fakes only)"]
@@ -26,8 +29,9 @@ flowchart LR
 ```
 
 The CLI and the REST server are separate commands, `aim` and `aim-server`, and
-never import each other. The Executor and the Planner reach the runner through
-its interface too, like the front ends.
+never import each other. Later they will also start the Executor, which
+carries out a whole Plan. The Executor and the Planner reach the runner
+through its interface too, like the front ends.
 
 ## The agent runner and its ports
 
