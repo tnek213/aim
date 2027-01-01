@@ -103,6 +103,7 @@ name = "The front ends use only the runner's interface and adapters"
 type = "forbidden"
 source_modules = ["aim.cli", "aim.api"]
 forbidden_modules = [
+    "aim.runner.ports",
     "aim.runner._envelope",
     "aim.runner._environment",
     "aim.runner._errors",

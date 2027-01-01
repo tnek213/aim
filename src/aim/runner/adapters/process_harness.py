@@ -103,9 +103,14 @@ class ProcessSession:
         stderr = (await self._stderr).decode(errors="replace")[-_STDERR_TAIL:]
         if self._unreadable is not None:
             return Crashed(exit_code=exit_code, stderr_tail=f"unreadable line: {self._unreadable}")
-        if self._exit is not None:
-            return self._exit
-        return Crashed(exit_code=exit_code, stderr_tail=stderr)
+        match self._exit:
+            case CouldNotStart() | Crashed():
+                return self._exit
+            case Finished() if exit_code == 0:
+                return self._exit
+            case Finished() | None:
+                # Reporting back is not enough: the agent must also exit cleanly.
+                return Crashed(exit_code=exit_code, stderr_tail=stderr)
 
     async def close(self) -> None:
         process = self._process

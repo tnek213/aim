@@ -5,6 +5,8 @@ its test passes, strict xfail turns that into a failure, and the mark must go.
 """
 
 import asyncio
+import functools
+from collections.abc import Callable
 from pathlib import PurePosixPath
 
 import pytest
@@ -24,6 +26,7 @@ from aim.runner import (
     LimitReached,
     Limits,
     NeedsInput,
+    Outcome,
     PathNotBuilt,
     PlannedSetup,
     ResumeHandle,
@@ -35,7 +38,27 @@ from aim.runner import (
 )
 from aim.runner.adapters.process_harness import FAKE_SETUP
 
-not_built = pytest.mark.xfail(strict=True, raises=PathNotBuilt, reason="TODO(skeleton)")
+
+def not_built[**P](
+    will_return: Outcome | AttemptStatus | None, about: str
+) -> Callable[[Callable[P, None]], Callable[P, None]]:
+    """Strict xfail for a path not built yet. The test only counts as expected while the
+    PathNotBuilt it meets is the one for this path: what it will return, and a phrase of what
+    it is about. Any other failure fails the test."""
+
+    def mark(test: Callable[P, None]) -> Callable[P, None]:
+        @functools.wraps(test)
+        def checked(*args: P.args, **kwargs: P.kwargs) -> None:
+            try:
+                test(*args, **kwargs)
+            except PathNotBuilt as error:
+                if error.will_return != will_return or about not in str(error):
+                    pytest.fail(f"met another path not built: {error}")
+                raise
+
+        return pytest.mark.xfail(strict=True, raises=PathNotBuilt, reason="TODO(skeleton)")(checked)
+
+    return mark
 
 
 def result_of(rig: Rig) -> TaskRunResult[Summary]:
@@ -45,7 +68,7 @@ def result_of(rig: Rig) -> TaskRunResult[Summary]:
     return run(scenario)
 
 
-@not_built
+@not_built(AttemptStatus.FAILED, "crashed")
 def test_a_crash_with_no_setup_left_fails(rig_for: RigFor) -> None:
     rig = rig_for([(FAKE_SETUP, "crash")])
 
@@ -57,7 +80,7 @@ def test_a_crash_with_no_setup_left_fails(rig_for: RigFor) -> None:
     assert result.handover is None
 
 
-@not_built
+@not_built(AttemptStatus.FAILED, "crashed")
 def test_a_crash_falls_through_to_the_next_setup(rig_for: RigFor) -> None:
     rig = rig_for([(FAKE_SETUP, "crash"), (OTHER_SETUP, "happy")])
 
@@ -70,7 +93,7 @@ def test_a_crash_falls_through_to_the_next_setup(rig_for: RigFor) -> None:
     assert [a.status for a in result.attempts] == [AttemptStatus.FAILED, AttemptStatus.DONE]
 
 
-@not_built
+@not_built(AttemptStatus.UNAVAILABLE, "could not start")
 def test_a_setup_that_cannot_start_falls_through(rig_for: RigFor) -> None:
     rig = rig_for([(FAKE_SETUP, "bad_model"), (OTHER_SETUP, "happy")])
 
@@ -83,7 +106,7 @@ def test_a_setup_that_cannot_start_falls_through(rig_for: RigFor) -> None:
     assert [a.status for a in result.attempts] == [AttemptStatus.UNAVAILABLE, AttemptStatus.DONE]
 
 
-@not_built
+@not_built(AttemptStatus.UNAVAILABLE, "could not start")
 def test_no_setup_that_could_start_is_unavailable(rig_for: RigFor) -> None:
     rig = rig_for([(FAKE_SETUP, "bad_model")])
 
@@ -92,7 +115,7 @@ def test_no_setup_that_could_start_is_unavailable(rig_for: RigFor) -> None:
     assert isinstance(result, Unavailable)
 
 
-@not_built
+@not_built(AttemptStatus.UNAVAILABLE, "not on offer")
 def test_a_setup_that_is_not_on_offer_is_skipped(rig_for: RigFor) -> None:
     rig = rig_for([(OTHER_SETUP, "happy")])
 
@@ -105,7 +128,7 @@ def test_a_setup_that_is_not_on_offer_is_skipped(rig_for: RigFor) -> None:
     assert [a.status for a in result.attempts] == [AttemptStatus.UNAVAILABLE, AttemptStatus.DONE]
 
 
-@not_built
+@not_built(Outcome.NEEDS_INPUT, "needs input")
 def test_an_agent_that_needs_input_asks_with_a_handover(rig_for: RigFor) -> None:
     rig = rig_for([(FAKE_SETUP, "needs_input")])
 
@@ -117,7 +140,7 @@ def test_an_agent_that_needs_input_asks_with_a_handover(rig_for: RigFor) -> None
     assert result.handover.changed_files == [PurePosixPath("hello.txt")]
 
 
-@not_built
+@not_built(AttemptStatus.GAVE_UP, "gave up")
 def test_giving_up_with_no_setup_left_gives_up(rig_for: RigFor) -> None:
     rig = rig_for([(FAKE_SETUP, "gave_up")])
 
@@ -127,7 +150,7 @@ def test_giving_up_with_no_setup_left_gives_up(rig_for: RigFor) -> None:
     assert result.handover is not None
 
 
-@not_built
+@not_built(AttemptStatus.LIMIT_REACHED, "Limits")
 def test_an_attempt_over_its_limits_reaches_them(rig_for: RigFor) -> None:
     rig = rig_for([(FAKE_SETUP, "happy")])
     planned = [PlannedSetup(agent_setup=FAKE_SETUP, limits=Limits(tokens=1000))]
@@ -141,7 +164,7 @@ def test_an_attempt_over_its_limits_reaches_them(rig_for: RigFor) -> None:
     assert [a.status for a in result.attempts] == [AttemptStatus.LIMIT_REACHED]
 
 
-@not_built
+@not_built(AttemptStatus.FAILED, "without evidence")
 def test_done_without_evidence_fails_the_attempt(rig_for: RigFor) -> None:
     rig = rig_for([(FAKE_SETUP, "no_evidence")])
 
@@ -151,7 +174,7 @@ def test_done_without_evidence_fails_the_attempt(rig_for: RigFor) -> None:
     assert [a.status for a in result.attempts] == [AttemptStatus.FAILED]
 
 
-@not_built
+@not_built(Outcome.AWAITING_VERIFICATION, "verdict")
 def test_criteria_for_a_human_await_verification(rig_for: RigFor) -> None:
     rig = rig_for([(FAKE_SETUP, "human_criterion")])
 
@@ -165,7 +188,7 @@ def test_criteria_for_a_human_await_verification(rig_for: RigFor) -> None:
     assert [e.kind for e in result.evidence] == [EvidenceKind.COMMAND, EvidenceKind.HUMAN]
 
 
-@not_built
+@not_built(None, "starts over")
 def test_an_agent_that_starts_over_gets_a_fresh_environment(rig_for: RigFor) -> None:
     rig = rig_for([(FAKE_SETUP, "start_over")])
 
@@ -179,7 +202,7 @@ def test_an_agent_that_starts_over_gets_a_fresh_environment(rig_for: RigFor) -> 
     assert started_over[0].environment != rig.environment
 
 
-@not_built
+@not_built(Outcome.CANCELLED, "cancelling")
 def test_a_cancelled_task_run_ends_cancelled(rig_for: RigFor) -> None:
     rig = rig_for([(FAKE_SETUP, "slow")])
 
@@ -197,7 +220,7 @@ def test_a_cancelled_task_run_ends_cancelled(rig_for: RigFor) -> None:
     assert [a.status for a in result.attempts] == [AttemptStatus.CANCELLED]
 
 
-@not_built
+@not_built(None, "continuation")
 def test_a_follow_up_resumes_the_session_with_the_replies(rig_for: RigFor) -> None:
     rig = rig_for([(FAKE_SETUP, "happy")])
     handle = ResumeHandle(agent_setup=FAKE_SETUP, session_id="an earlier session")
@@ -221,3 +244,35 @@ def test_a_follow_up_resumes_the_session_with_the_replies(rig_for: RigFor) -> No
 
     assert isinstance(result, Done)
     assert result.attempts[0].resume_handle == handle
+
+
+def failed_attempt_with(rig: Rig) -> None:
+    result = result_of(rig)
+
+    assert isinstance(result, Failed)
+    assert [a.status for a in result.attempts] == [AttemptStatus.FAILED]
+
+
+@not_built(AttemptStatus.FAILED, "envelope that does not match")
+def test_an_envelope_that_does_not_match_fails_the_attempt(rig_for: RigFor) -> None:
+    failed_attempt_with(rig_for([(FAKE_SETUP, "bad_envelope")]))
+
+
+@not_built(AttemptStatus.FAILED, "answer that does not match")
+def test_an_answer_that_does_not_match_fails_the_attempt(rig_for: RigFor) -> None:
+    failed_attempt_with(rig_for([(FAKE_SETUP, "bad_answer")]))
+
+
+@not_built(AttemptStatus.FAILED, "does not exist")
+def test_evidence_for_an_unknown_criterion_fails_the_attempt(rig_for: RigFor) -> None:
+    failed_attempt_with(rig_for([(FAKE_SETUP, "unknown_criterion")]))
+
+
+@not_built(AttemptStatus.FAILED, "left to a human")
+def test_an_agent_criterion_left_to_a_human_fails_the_attempt(rig_for: RigFor) -> None:
+    failed_attempt_with(rig_for([(FAKE_SETUP, "left_to_human")]))
+
+
+@not_built(AttemptStatus.FAILED, "crashed")
+def test_reporting_done_then_exiting_with_an_error_fails(rig_for: RigFor) -> None:
+    failed_attempt_with(rig_for([(FAKE_SETUP, "finished_then_crash")]))

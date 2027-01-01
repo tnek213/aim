@@ -2,6 +2,7 @@
 
 from pathlib import PurePosixPath
 
+import pytest
 from rig import RigFor, run
 
 from aim.runner import (
@@ -73,6 +74,18 @@ def test_events_tell_the_story_in_order(rig_for: RigFor) -> None:
     assert [e.seq for e in live] == list(range(len(live)))
     assert len({e.task_run_id for e in live}) == 1
     assert replayed == live[6:]
+
+
+def test_a_cursor_before_the_first_event_is_refused(rig_for: RigFor) -> None:
+    rig = rig_for([(FAKE_SETUP, "happy")])
+
+    async def scenario() -> None:
+        task_run = rig.runner.start(rig.request())
+        with pytest.raises(ValueError, match="after must be"):
+            _ = [event async for event in task_run.events(after=-2)]
+        _ = await task_run.result()
+
+    run(scenario)
 
 
 def test_status_and_records_show_the_end(rig_for: RigFor) -> None:

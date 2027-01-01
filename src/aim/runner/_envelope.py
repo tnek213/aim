@@ -3,7 +3,7 @@ to the agent (ADR 0002, 0009)."""
 
 from typing import Literal
 
-from pydantic import BaseModel, Field, JsonValue, TypeAdapter
+from pydantic import BaseModel, Field, JsonValue, TypeAdapter, create_model
 
 from aim.runner._model import Model
 from aim.runner._request import Brief, VerifiedBy
@@ -35,19 +35,17 @@ _JSON_OBJECT: TypeAdapter[dict[str, JsonValue]] = TypeAdapter(dict[str, JsonValu
 
 
 def envelope_schema(answer_model: type[BaseModel]) -> dict[str, JsonValue]:
-    """The JSON Schema of the envelope, with the caller's answer model in it."""
-    schema = _JSON_OBJECT.validate_python(Envelope.model_json_schema())
-    answer = _JSON_OBJECT.validate_python(answer_model.model_json_schema())
-    defs: dict[str, JsonValue] = {}
-    for part in (schema, answer):
-        found = part.pop("$defs", None)
-        if isinstance(found, dict):
-            defs.update(found)
+    """The JSON Schema of the envelope, with the caller's answer model in it. Pydantic builds it
+    as one model, so a caller's model named like one of the envelope's parts keeps its own."""
+    typed = create_model("Envelope", __base__=Envelope, answer=(answer_model, None))
+    schema = _JSON_OBJECT.validate_python(typed.model_json_schema())
     properties = schema["properties"]
     if isinstance(properties, dict):
-        properties["answer"] = {"anyOf": [answer, {"type": "null"}], "default": None}
-    if defs:
-        schema["$defs"] = defs
+        answer = properties["answer"]
+        if isinstance(answer, dict):
+            # The answer may be null, as when the agent needs input.
+            default = answer.pop("default", None)
+            properties["answer"] = {"anyOf": [answer, {"type": "null"}], "default": default}
     return schema
 
 

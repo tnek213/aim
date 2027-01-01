@@ -1,4 +1,5 @@
 import hashlib
+import os
 import shutil
 import tempfile
 from pathlib import Path, PurePosixPath
@@ -27,8 +28,18 @@ class TempFolderEnvironments:
         """The first environment, a copy of `from_folder` or empty. The Executor's job later
         (ADR 0007), done by the front ends for now."""
         path = Path(tempfile.mkdtemp(prefix="aim-environment-"))
-        if from_folder is not None:
-            _ = shutil.copytree(from_folder, path, dirs_exist_ok=True)
+        try:
+            if from_folder is not None:
+                source = from_folder.resolve(strict=True)
+                if path.resolve().is_relative_to(source):
+                    raise ValueError(f"{from_folder} holds the environments themselves")
+                # Links are copied as links, so nothing outside the starting point is copied.
+                _ = shutil.copytree(source, path, symlinks=True, dirs_exist_ok=True)
+                # copytree gives the folder the source's mode. Keep it private.
+                os.chmod(path, 0o700)
+        except BaseException:
+            shutil.rmtree(path, ignore_errors=True)
+            raise
         self._made[path] = _fingerprints(path)
         return EnvironmentRef(path=path)
 
@@ -46,5 +57,8 @@ class TempFolderEnvironments:
         raise PathNotBuilt(None, "ADR 0009", "a fresh Environment for an agent that starts over")
 
     async def remove(self, environment: EnvironmentRef) -> None:
+        """Removes an environment this adapter made, and refuses any other folder."""
+        if environment.path not in self._made:
+            raise ValueError(f"{environment.path} is not an environment made here")
         shutil.rmtree(environment.path, ignore_errors=True)
-        _ = self._made.pop(environment.path, None)
+        del self._made[environment.path]

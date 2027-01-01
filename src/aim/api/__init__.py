@@ -1,6 +1,7 @@
 """The `aim-server` command: a REST server that starts Task runs, reports their status and
 result, streams their events and cancels them (ADR 0011)."""
 
+import asyncio
 from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Annotated, Literal
@@ -84,10 +85,15 @@ def create_app() -> FastAPI:
 
     @app.post("/task-runs", status_code=202)
     async def start(body: StartTaskRun) -> Started:
+        try:
+            # Copying a folder is slow file work, kept off the event loop.
+            environment = await asyncio.to_thread(environments.make, body.folder)
+        except (OSError, ValueError) as error:
+            raise HTTPException(status_code=422, detail=str(error)) from error
         request = TaskRunRequest[Summary](
             brief=body.brief,
             output_schema=Summary,
-            environment=environments.make(body.folder),
+            environment=environment,
             # TODO(skeleton): empty Estimate and Limits and no wait until the Planner exists.
             agent_setups=[PlannedSetup(agent_setup=FAKE_SETUP)],
         )
@@ -108,7 +114,7 @@ def create_app() -> FastAPI:
 
     @app.get("/task-runs/{task_run_id}/events")
     async def events(
-        task_run_id: UUID, last_event_id: Annotated[int | None, Header()] = None
+        task_run_id: UUID, last_event_id: Annotated[int | None, Header(ge=0)] = None
     ) -> StreamingResponse:
         """Server-sent events. A client that reconnects gets those after Last-Event-ID."""
         task_run = find(task_run_id)

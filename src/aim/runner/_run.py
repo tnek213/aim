@@ -113,6 +113,8 @@ class TaskRun[T: BaseModel]:
         """Every event from the first, or those after seq `after`, then the new ones as they
         come. Ends after the last one, and raises the runner's error if it errored."""
         feed = self._feed
+        if after < -1:
+            raise ValueError(f"after must be -1 or a seq, not {after}")
         next_index = after + 1
         while True:
             async with feed.changed:
@@ -192,7 +194,10 @@ class _Drive[T: BaseModel]:
             result = await self.task_run()
         except Exception as error:
             # Not an outcome: a bug, or a path not built yet (ADR 0014).
-            await self.record_error(error)
+            try:
+                await self.record_error(error)
+            except Exception as recording:
+                error.add_note(f"recording this error failed too: {recording!r}")
             await self.feed.fail(error)
         else:
             await self.feed.end(result)

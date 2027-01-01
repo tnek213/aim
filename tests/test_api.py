@@ -1,5 +1,6 @@
 """The REST server, wired to the fake adapters."""
 
+import tempfile
 import time
 from collections.abc import Iterator
 
@@ -93,6 +94,20 @@ def test_an_error_in_the_runner_shows_in_status_and_events(client: TestClient) -
 
     assert status["status"] == "errored"
     assert events[-1]["event"] == "error"
+
+
+def test_a_negative_last_event_id_is_refused(client: TestClient) -> None:
+    task_run_id = start(client)
+
+    response = client.get(f"/task-runs/{task_run_id}/events", headers={"Last-Event-ID": "-2"})
+
+    assert response.status_code == 422
+
+
+def test_a_folder_that_holds_the_environments_is_refused(client: TestClient) -> None:
+    response = client.post("/task-runs", json={"brief": BRIEF, "folder": tempfile.gettempdir()})
+
+    assert response.status_code == 422
 
 
 def test_an_invalid_brief_is_refused(client: TestClient) -> None:

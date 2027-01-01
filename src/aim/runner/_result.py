@@ -5,7 +5,7 @@ from pathlib import PurePosixPath
 from typing import Annotated, Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from aim.runner._environment import EnvironmentRef
 from aim.runner._model import Model
@@ -66,6 +66,13 @@ class Evidence(Model):
     kind: EvidenceKind
     command: str | None = None
     how_checked: str
+
+    @field_validator("how_checked")
+    @classmethod
+    def _how_checked_not_empty(cls, how_checked: str) -> str:
+        if not how_checked.strip():
+            raise ValueError("evidence must say how the criterion was checked")
+        return how_checked
 
 
 class Assumption(Model):
