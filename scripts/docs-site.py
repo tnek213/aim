@@ -22,6 +22,10 @@ no installed font can draw fails the build instead of going missing. Each PNG is
 server. A server that is busy or cannot be reached gets the request again after each delay of
 KROKI_RETRY_DELAYS.
 
+Each mention of an ADR in the prose of a page, as in "ADR 0011", links to its file in dev/adr/ on
+GitHub at the ref AIM_DOCS_REF names: main when unset, a pull request's head commit in its
+preview. A mention of an ADR that does not exist fails the build.
+
 Zensical writes 404.html with paths from the root, since the server answers it at any depth, so the
 build gives those paths the prefix the site is served under: AIM_DOCS_PREFIX, / when unset.
 """
@@ -60,6 +64,13 @@ GLOSSARY = "GLOSSARY.md"
 # the file docs-site puts at the top of every site it builds, so only such a directory is replaced
 BUILD_MARKER = ".docs-site"
 PREFIX_ENV = "AIM_DOCS_PREFIX"
+# the git ref that links to ADRs point at: main, or a pull request's head commit in its preview
+REF_ENV = "AIM_DOCS_REF"
+ADR_DIR = ROOT / "dev" / "adr"
+# "ADR 0011" in prose, not already inside a link
+ADR_MENTION = re.compile(r"(?<![\[\w/-])ADR (\d{4})\b(?!\])")
+# the parts of a line that stay as they are: code spans and links
+KEPT = re.compile(r"(`[^`]*`|\[[^\]]*\]\([^)]*\))")
 NOT_FOUND_PAGE = "404.html"
 # a path from the root as an attribute's value or a value of the theme's config, but not a URL of
 # another host (//host/...)
@@ -547,6 +558,48 @@ def css_urls(css: str) -> list[str]:
     return [match[1] for match in CSS_URL.finditer(css)]
 
 
+def repo_url() -> str:
+    config = _ConfigFile.model_validate(tomllib.loads((ROOT / CONFIG).read_text()))
+    return config.project.repo_url.rstrip("/")
+
+
+def link_adrs(docs: Path, ref: str) -> list[str]:
+    """Turn each mention of an ADR in the prose of the pages into a link to its file on GitHub at
+    ref, the problems found: a mention of an ADR that does not exist."""
+    files = {path.name[:4]: path.name for path in ADR_DIR.glob("[0-9][0-9][0-9][0-9]-*.md")}
+    base = f"{repo_url()}/blob/{ref}/{ADR_DIR.relative_to(ROOT).as_posix()}"
+    problems: list[str] = []
+    for page in sorted(docs.rglob("*.md")):
+        lines = page.read_text().split("\n")
+        fence: str | None = None
+        for number, line in enumerate(lines):
+            opening = OPENING_FENCE.match(line)
+            if fence is not None:
+                if closes(line, fence):
+                    fence = None
+                continue
+            if opening is not None:
+                fence = str(opening[2])
+                continue
+            if line.startswith("#"):
+                continue
+            where = f"{page.relative_to(docs.parent).as_posix()}:{number + 1}"
+
+            def link(match: re.Match[str], where: str = where) -> str:
+                adr = str(match[1])
+                name = files.get(adr)
+                if name is None:
+                    problems.append(f"{where}: there is no ADR {adr} in dev/adr/")
+                    return match[0]
+                return f"[{match[0]}]({base}/{name})"
+
+            parts = KEPT.split(line)
+            parts[::2] = [ADR_MENTION.sub(link, part) for part in parts[::2]]
+            lines[number] = "".join(parts)
+        _ = page.write_text("\n".join(lines))
+    return problems
+
+
 class Loads(HTMLParser):
     """What an HTML page has the browser fetch: each URL with its line."""
 
@@ -610,6 +663,7 @@ def external_loads(site: Path) -> list[str]:
 
 class _Config(BaseModel):
     nav: list[JsonValue]
+    repo_url: str
 
 
 class _ConfigFile(BaseModel):
@@ -700,6 +754,9 @@ def build(target: Path | None) -> int:
         _ = shutil.copytree(ROOT / DOCS, project / DOCS)
         _ = shutil.copytree(ROOT / OVERRIDES, project / OVERRIDES)
         _ = shutil.copyfile(ROOT / GLOSSARY, project / GLOSSARY)
+        ref = os.environ.get(REF_ENV, "").strip() or "main"
+        if report(link_adrs(project / DOCS, ref)):
+            return 1
         if report(render_diagrams(project / DOCS)):
             return 1
         if subprocess.run(["zensical", "build", "--strict"], cwd=project, check=False).returncode:

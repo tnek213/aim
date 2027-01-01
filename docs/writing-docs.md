@@ -12,6 +12,13 @@ another host. `check` runs it. Each pull request from a branch of this repo
 gets a preview of its site, linked in a comment, and `main` is published on
 GitHub Pages.
 
+## ADRs
+
+Mention an ADR as "ADR 0011" in plain text. The build links each mention to
+the ADR's file on GitHub: on the published site the version on `main`, in a
+pull request's preview the version in that pull request. A mention of an ADR
+that does not exist fails the build.
+
 ## Bold
 
 Bold means "this word is a term with an exact meaning". In prose, make only a

@@ -48,9 +48,12 @@ jobs:
         env:
           REPO: ${{ github.event.repository.name }}
           PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           # the path the site is served under, which the page for a missing address needs
           export AIM_DOCS_PREFIX="/$REPO/${PR:+pr-preview/pr-$PR/}"
+          # links to ADRs point at the pull request's own versions in its preview, else at main
+          export AIM_DOCS_REF="${HEAD_SHA:-main}"
           uv run --locked python scripts/docs-site.py build _site
           touch _site/.nojekyll
       # v4.9.0

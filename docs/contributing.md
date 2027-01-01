@@ -35,7 +35,7 @@ never in a public issue or pull request.
 The commands in `dev/commands` (such as `ruff`, `uv` and `zensical`) run in a
 dev container through the shims in `dev/bin`, or natively with
 `DEVTOOL_ENGINE=none`. See
-[ADR 0001](https://github.com/tnek213/aim/blob/main/dev/adr/0001-docker-is-a-dev-convenience-only.md).
+ADR 0001.
 
 ### Editor
 
