@@ -50,8 +50,9 @@ server (go to definition, types), so Pylance stays off. The extensions are in
 
 `docs-site build` builds the site from `docs/` and fails on any warning, a
 page the nav in `zensical.toml` leaves out, or a page that loads anything from
-another host. `check` runs it. Each pull request gets a preview of its site,
-linked in a comment, and `main` is published on GitHub Pages.
+another host. `check` runs it. Each pull request from a branch of this repo
+gets a preview of its site, linked in a comment, and `main` is published on
+GitHub Pages.
 
 A diagram is a fenced code block whose language is a
 [Kroki](https://kroki.io/) diagram type, with the alt text after it:

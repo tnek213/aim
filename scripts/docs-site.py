@@ -52,8 +52,8 @@ from pydantic import BaseModel, JsonValue
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = "zensical.toml"
 DOCS = "docs"
-# what Zensical writes at the top of every site, so a directory that holds both is a build
-BUILD_MARKERS = ("index.html", "sitemap.xml")
+# the file docs-site puts at the top of every site it builds, so only such a directory is replaced
+BUILD_MARKER = ".docs-site"
 PREFIX_ENV = "AIM_DOCS_PREFIX"
 NOT_FOUND_PAGE = "404.html"
 # a path from the root as an attribute's value or a value of the theme's config, but not a URL of
@@ -153,7 +153,7 @@ ALT = re.compile(r'\balt="([^"]*)"')
 
 # a link rel that only points somewhere, which the browser does not fetch
 LINK_ONLY = frozenset({"canonical", "alternate", "next", "prev", "author", "license", "me"})
-CSS_URL = re.compile(r"url\(\s*['\"]?([^'\")]+)")
+CSS_URL = re.compile(r"(?:url\(|@import)\s*['\"]?([^'\")\s;]+)")
 
 
 @dataclass(frozen=True)
@@ -437,9 +437,9 @@ def convert(svg: bytes, png: Path, fonts: Fonts) -> str | None:
     except (ValueError, UnicodeDecodeError) as error:
         return f"resvg could not convert the SVG of Kroki, {error}"
     # written beside the cache and renamed, so a failed write leaves nothing
-    partial = png.with_suffix(".partial")
-    _ = partial.write_bytes(data)
-    _ = partial.replace(png)
+    with tempfile.NamedTemporaryFile(dir=png.parent, suffix=".partial", delete=False) as partial:
+        _ = partial.write(data)
+    _ = Path(partial.name).replace(png)
     return None
 
 
@@ -550,7 +550,12 @@ class Loads(HTMLParser):
 
 
 def external_loads(site: Path) -> list[str]:
-    found: list[str] = []
+    found = [
+        f"{sheet.relative_to(site).as_posix()}: loads {url} from another host"
+        for sheet in sorted(site.rglob("*.css"))
+        for url in css_urls(sheet.read_text(errors="replace"))
+        if urlsplit(url).netloc
+    ]
     for page in sorted(site.rglob("*.html")):
         loads = Loads()
         loads.feed(page.read_text())
@@ -605,19 +610,19 @@ def refusal(target: Path) -> str | None:
         return None
     if not target.is_dir():
         return f"{target} is not a directory"
-    if not any(target.iterdir()) or all((target / name).is_file() for name in BUILD_MARKERS):
+    if not any(target.iterdir()) or (target / BUILD_MARKER).is_file():
         return None
-    return f"{target} is not empty and not a previous build (it lacks {' or '.join(BUILD_MARKERS)})"
+    return f"{target} is not empty and not a previous build (it lacks {BUILD_MARKER})"
 
 
 def replace(target: Path, site: Path) -> None:
     """Put a copy of the built site at target, the old one stays until the copy is in place."""
     target.parent.mkdir(parents=True, exist_ok=True)
     staging = Path(tempfile.mkdtemp(prefix=f".{target.name}-", dir=target.parent))
-    old = target.with_name(f".old-{target.name}")
+    # inside the staging directory, so no folder of another name is ever deleted
+    old = staging / "old"
     try:
         _ = shutil.copytree(site, staging / "site")
-        shutil.rmtree(old, ignore_errors=True)
         moved = target.exists()
         if moved:
             _ = target.replace(old)
@@ -627,7 +632,6 @@ def replace(target: Path, site: Path) -> None:
             if moved:
                 _ = old.replace(target)
             raise
-        shutil.rmtree(old, ignore_errors=True)
     finally:
         shutil.rmtree(staging, ignore_errors=True)
 
@@ -662,6 +666,7 @@ def build(target: Path | None) -> int:
         if report(external_loads(site), ", the site must load nothing from another host"):
             return 1
         prefix_not_found_page(site, prefix)
+        (site / BUILD_MARKER).touch()
         if target is not None:
             replace(target, site)
             print(f"docs-site: built into {target}")
