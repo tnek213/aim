@@ -50,6 +50,29 @@
 
     
     
+  <style>
+    .md-typeset img[data-zoom] {
+      cursor: zoom-in;
+    }
+    dialog[data-zoom] {
+      max-width: none;
+      max-height: none;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: zoom-out;
+    }
+    dialog[data-zoom]::backdrop {
+      background-color: rgba(0, 0, 0, .8);
+    }
+    dialog[data-zoom] img {
+      display: block;
+      max-width: calc(100vw - 2rem);
+      max-height: calc(100vh - 2rem);
+      box-shadow: none;
+    }
+  </style>
+
   </head>
   
   
@@ -399,9 +422,61 @@
       <script id="__config" type="application/json">{"annotate":null,"base":"/aim/pr-preview/pr-121/","features":[],"redirect":null,"search":"/aim/pr-preview/pr-121/assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
+  
       <script src="/aim/pr-preview/pr-121/assets/javascripts/bundle.3509a7a6.min.js"></script>
       
       
     
+  <script>
+    (() => {
+      // A picture shown smaller than it is opens at its full size (or the window's) in a dialog,
+      // on a click or on Enter or Space, and a click or Escape closes it.
+      const dialog = document.createElement("dialog");
+      dialog.dataset.zoom = "";
+      dialog.setAttribute("aria-label", "Larger picture");
+      const large = document.createElement("img");
+      dialog.append(large);
+      document.body.append(dialog);
+      dialog.addEventListener("click", () => dialog.close());
+      const images = [...document.querySelectorAll("article.md-content__inner img")]
+        .filter((image) => !image.closest("a"));
+      const mark = (image) => {
+        const smaller = image.naturalWidth > image.clientWidth + 1;
+        image.toggleAttribute("data-zoom", smaller);
+        if (smaller) {
+          image.tabIndex = 0;
+          image.setAttribute("role", "button");
+          image.title = "Show larger";
+        } else {
+          image.removeAttribute("tabindex");
+          image.removeAttribute("role");
+          image.removeAttribute("title");
+        }
+      };
+      for (const image of images) {
+        if (image.complete) mark(image);
+        image.addEventListener("load", () => mark(image));
+      }
+      window.addEventListener("resize", () => images.forEach(mark));
+      const open = (image) => {
+        large.src = image.src;
+        large.alt = image.alt;
+        dialog.setAttribute("aria-label", image.alt ? `Larger picture: ${image.alt}` : "Larger picture");
+        dialog.showModal();
+      };
+      document.addEventListener("click", (event) => {
+        const image = event.target.closest("img[data-zoom]");
+        if (image) open(image);
+      });
+      document.addEventListener("keydown", (event) => {
+        const image = event.target.closest?.("img[data-zoom]");
+        if (image && (event.key === "Enter" || event.key === " ")) {
+          event.preventDefault();
+          open(image);
+        }
+      });
+    })();
+  </script>
+
   </body>
 </html>
