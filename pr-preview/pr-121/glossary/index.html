@@ -663,167 +663,167 @@
 <p>AIM (AI Management) runs AI coding agents on tasks and stops where a human
 must decide.</p>
 <h2 id="people">People<a class="headerlink" href="#people" title="Permanent link">&para;</a></h2>
-<p><strong>User</strong>:
-A person who signs in to AIM. Each user has their own <strong>Accounts</strong>, <strong>Agent
-setups</strong>, <strong>Ticket sources</strong> and <strong>Plans</strong>. <strong>Hosts</strong> and <strong>Environment
+<p><strong><abbr title="A person who signs in to AIM. Each user has their own Accounts, Agent setups, Ticket sources and Plans. Hosts and Environment setups may be shared between users.">User</abbr></strong>:
+A person who signs in to AIM. Each user has their own <strong><abbr title="One subscription or API key with a Provider. Several Agent setups can share an account, and with it its Quota.">Accounts</abbr></strong>, <strong><abbr title="A third-party AI coding tool, started by AIM to carry out work. Never an AIM process.">Agent</abbr>
+setups</strong>, <strong><abbr title="Where AIM reads Tickets from, such as a GitHub repository or a Vikunja project.">Ticket sources</abbr></strong> and <strong><abbr title="The Tickets chosen for one effort, each made a Task, with what each waits for and the Planner's choices for every task. Agents can carry it out to the end without a human, and the Executor does.">Plans</abbr></strong>. <strong><abbr title="A computer AIM reaches directly, such as the local machine or a server on the network. A virtual machine reached only through another host is a Sandbox on that host.">Hosts</abbr></strong> and <strong><abbr title="Where an Agent works: a folder inside a Sandbox on a Host, made from an Environment setup. Kept separate from the Agent setup so any environment can be combined with any agent setup.">Environment</abbr>
 setups</strong> may be shared between users.
 <em>Avoid</em>: Member, customer</p>
-<h2 id="agents">Agents<a class="headerlink" href="#agents" title="Permanent link">&para;</a></h2>
-<p><strong>Agent</strong>:
+<h2 id="agents"><abbr title="A third-party AI coding tool, started by AIM to carry out work. Never an AIM process.">Agents</abbr><a class="headerlink" href="#agents" title="Permanent link">&para;</a></h2>
+<p><strong><abbr title="A third-party AI coding tool, started by AIM to carry out work. Never an AIM process.">Agent</abbr></strong>:
 A third-party AI coding tool, started by AIM to carry out work. Never an AIM
 process.</p>
-<p><strong>Harness</strong>:
+<p><strong><abbr title="The program around a model that AIM starts and talks to, such as Claude Code, Codex or opencode. It runs the model with its own tools and code, which read files, run commands and gather what the model needs. A running harness is an Agent. Not every harness runs on every operating system.">Harness</abbr></strong>:
 The program around a model that AIM starts and talks to, such as Claude Code,
 Codex or opencode. It runs the model with its own tools and code, which read
 files, run commands and gather what the model needs. A running harness is an
-<strong>Agent</strong>. Not every harness runs on every operating system.
+<strong><abbr title="A third-party AI coding tool, started by AIM to carry out work. Never an AIM process.">Agent</abbr></strong>. Not every harness runs on every operating system.
 <em>Avoid</em>: Tool, client</p>
-<p><strong>Provider</strong>:
-Who serves the model an <strong>Agent</strong> uses, such as Anthropic or OpenAI. One
-<strong>Harness</strong> may work with several providers.
+<p><strong><abbr title="Who serves the model an Agent uses, such as Anthropic or OpenAI. One Harness may work with several providers.">Provider</abbr></strong>:
+Who serves the model an <strong><abbr title="A third-party AI coding tool, started by AIM to carry out work. Never an AIM process.">Agent</abbr></strong> uses, such as Anthropic or OpenAI. One
+<strong><abbr title="The program around a model that AIM starts and talks to, such as Claude Code, Codex or opencode. It runs the model with its own tools and code, which read files, run commands and gather what the model needs. A running harness is an Agent. Not every harness runs on every operating system.">Harness</abbr></strong> may work with several providers.
 <em>Avoid</em>: Vendor</p>
-<p><strong>Account</strong>:
-One subscription or API key with a <strong>Provider</strong>. Several <strong>Agent setups</strong> can
-share an account, and with it its <strong>Quota</strong>.
+<p><strong><abbr title="One subscription or API key with a Provider. Several Agent setups can share an account, and with it its Quota.">Account</abbr></strong>:
+One subscription or API key with a <strong><abbr title="Who serves the model an Agent uses, such as Anthropic or OpenAI. One Harness may work with several providers.">Provider</abbr></strong>. Several <strong><abbr title="One complete choice of Harness, Account, model and effort, where the model has one. The Account gives the Provider and the Account kind. The set of available agent setups changes over time.">Agent setups</abbr></strong> can
+share an account, and with it its <strong><abbr title="How much use an Account has left, when that resets, and what use costs. Other work spends it too, so a value is only true when it is read, and it is read again when it matters.">Quota</abbr></strong>.
 <em>Avoid</em>: Credentials, key</p>
-<p><strong>Account kind</strong>:
-Whether an <strong>Account</strong> is a subscription or an API paid per use.
+<p><strong><abbr title="Whether an Account is a subscription or an API paid per use.">Account kind</abbr></strong>:
+Whether an <strong><abbr title="One subscription or API key with a Provider. Several Agent setups can share an account, and with it its Quota.">Account</abbr></strong> is a subscription or an API paid per use.
 <em>Avoid</em>: Billing</p>
-<p><strong>Agent setup</strong>:
-One complete choice of <strong>Harness</strong>, <strong>Account</strong>, model and effort, where the
-model has one. The <strong>Account</strong> gives the <strong>Provider</strong> and the <strong>Account
+<p><strong><abbr title="One complete choice of Harness, Account, model and effort, where the model has one. The Account gives the Provider and the Account kind. The set of available agent setups changes over time.">Agent setup</abbr></strong>:
+One complete choice of <strong><abbr title="The program around a model that AIM starts and talks to, such as Claude Code, Codex or opencode. It runs the model with its own tools and code, which read files, run commands and gather what the model needs. A running harness is an Agent. Not every harness runs on every operating system.">Harness</abbr></strong>, <strong><abbr title="One subscription or API key with a Provider. Several Agent setups can share an account, and with it its Quota.">Account</abbr></strong>, model and effort, where the
+model has one. The <strong><abbr title="One subscription or API key with a Provider. Several Agent setups can share an account, and with it its Quota.">Account</abbr></strong> gives the <strong><abbr title="Who serves the model an Agent uses, such as Anthropic or OpenAI. One Harness may work with several providers.">Provider</abbr></strong> and the <strong><abbr title="One subscription or API key with a Provider. Several Agent setups can share an account, and with it its Quota.">Account</abbr>
 kind</strong>. The set of available agent setups changes over time.
-<em>Avoid</em>: Agent config, profile</p>
-<p><strong>Quota</strong>:
-How much use an <strong>Account</strong> has left, when that resets, and what use costs.
+<em>Avoid</em>: <abbr title="A third-party AI coding tool, started by AIM to carry out work. Never an AIM process.">Agent</abbr> config, profile</p>
+<p><strong><abbr title="How much use an Account has left, when that resets, and what use costs. Other work spends it too, so a value is only true when it is read, and it is read again when it matters.">Quota</abbr></strong>:
+How much use an <strong><abbr title="One subscription or API key with a Provider. Several Agent setups can share an account, and with it its Quota.">Account</abbr></strong> has left, when that resets, and what use costs.
 Other work spends it too, so a value is only true when it is read, and it is
 read again when it matters.</p>
 <h2 id="work">Work<a class="headerlink" href="#work" title="Permanent link">&para;</a></h2>
-<p><strong>Ticket</strong>:
+<p><strong><abbr title="An item in an outside tracker, such as a GitHub issue or a Vikunja todo, where a human describes work to be done. Before it can be planned it must be plainly work for Agents, not for a human, and state its goal and acceptance criteria, what it depends on and its Requirements, each at least as &quot;none&quot; to show it was considered.">Ticket</abbr></strong>:
 An item in an outside tracker, such as a GitHub issue or a Vikunja todo, where
 a human describes work to be done. Before it can be planned it must be
-plainly work for <strong>Agents</strong>, not for a human, and state its goal and
-acceptance criteria, what it depends on and its <strong>Requirements</strong>, each at
+plainly work for <strong><abbr title="A third-party AI coding tool, started by AIM to carry out work. Never an AIM process.">Agents</abbr></strong>, not for a human, and state its goal and
+acceptance criteria, what it depends on and its <strong><abbr title="What a Task needs from an Environment setup: operating system, network access, tools and the weakest Sandbox it may run in.">Requirements</abbr></strong>, each at
 least as "none" to show it was considered.
 <em>Avoid</em>: Issue, todo, work item</p>
-<p><strong>Ticket source</strong>:
-Where AIM reads <strong>Tickets</strong> from, such as a GitHub repository or a Vikunja
+<p><strong><abbr title="Where AIM reads Tickets from, such as a GitHub repository or a Vikunja project.">Ticket source</abbr></strong>:
+Where AIM reads <strong><abbr title="An item in an outside tracker, such as a GitHub issue or a Vikunja todo, where a human describes work to be done. Before it can be planned it must be plainly work for Agents, not for a human, and state its goal and acceptance criteria, what it depends on and its Requirements, each at least as &quot;none&quot; to show it was considered.">Tickets</abbr></strong> from, such as a GitHub repository or a Vikunja
 project.
 <em>Avoid</em>: Tracker, backlog</p>
-<p><strong>Plan</strong>:
-The <strong>Tickets</strong> chosen for one effort, each made a <strong>Task</strong>, with what each
-waits for and the <strong>Planner</strong>'s choices for every task. Agents can carry it
-out to the end without a human, and the <strong>Executor</strong> does.
+<p><strong><abbr title="The Tickets chosen for one effort, each made a Task, with what each waits for and the Planner's choices for every task. Agents can carry it out to the end without a human, and the Executor does.">Plan</abbr></strong>:
+The <strong><abbr title="An item in an outside tracker, such as a GitHub issue or a Vikunja todo, where a human describes work to be done. Before it can be planned it must be plainly work for Agents, not for a human, and state its goal and acceptance criteria, what it depends on and its Requirements, each at least as &quot;none&quot; to show it was considered.">Tickets</abbr></strong> chosen for one effort, each made a <strong><abbr title="What AIM makes of one Ticket in a Plan: its Instructions, its Requirements, its Limits and, in priority order, the Agent setups that can do it, each with an Estimate. It is done through one or more Task runs, all in the same Environment setup. A ticket that passes the check is still a ticket until a plan takes it in, so one ticket can be a task in several plans.">Task</abbr></strong>, with what each
+waits for and the <strong><abbr title="The Component that makes a Plan from the chosen Tickets: for each Task it decides which Agent setups may do it, in which order to try them, what each will take and the Limits, weighing Quota, cost and time. It judges, and the Executor carries the result out.">Planner</abbr></strong>'s choices for every task. <abbr title="A third-party AI coding tool, started by AIM to carry out work. Never an AIM process.">Agents</abbr> can carry it
+out to the end without a human, and the <strong><abbr title="The Component that carries out a Plan: it starts each Task once what it depends on has finished, works out the critical path from the Estimates, and starts the Task runs. When a Task starts it picks its Environment setup: the least busy one with room that meets the Requirements and where at least one of the Task's Agent setups can run. It follows rules and never judges. A User starts it from the CLI or the web app.">Executor</abbr></strong> does.
 <em>Avoid</em>: Workflow, schedule</p>
-<p><strong>Task</strong>:
-What AIM makes of one <strong>Ticket</strong> in a <strong>Plan</strong>: its <strong>Instructions</strong>, its
-<strong>Requirements</strong>, its <strong>Limits</strong> and, in priority order, the <strong>Agent setups</strong>
-that can do it, each with an <strong>Estimate</strong>. It is done through one or more
-<strong>Task runs</strong>, all in the same <strong>Environment setup</strong>. A ticket that passes the
+<p><strong><abbr title="What AIM makes of one Ticket in a Plan: its Instructions, its Requirements, its Limits and, in priority order, the Agent setups that can do it, each with an Estimate. It is done through one or more Task runs, all in the same Environment setup. A ticket that passes the check is still a ticket until a plan takes it in, so one ticket can be a task in several plans.">Task</abbr></strong>:
+What AIM makes of one <strong><abbr title="An item in an outside tracker, such as a GitHub issue or a Vikunja todo, where a human describes work to be done. Before it can be planned it must be plainly work for Agents, not for a human, and state its goal and acceptance criteria, what it depends on and its Requirements, each at least as &quot;none&quot; to show it was considered.">Ticket</abbr></strong> in a <strong><abbr title="The Tickets chosen for one effort, each made a Task, with what each waits for and the Planner's choices for every task. Agents can carry it out to the end without a human, and the Executor does.">Plan</abbr></strong>: its <strong><abbr title="What an Agent is told: the Brief, inside AIM's own parts, which say how to report back and, on a later Attempt, how to go on from a Handover.">Instructions</abbr></strong>, its
+<strong><abbr title="What a Task needs from an Environment setup: operating system, network access, tools and the weakest Sandbox it may run in.">Requirements</abbr></strong>, its <strong><abbr title="What one Attempt may use before it is stopped: time, money, tokens and a share of a subscription's Quota. Not an estimate but a hard stop: the Planner sets them from that attempt's Estimate with headroom, so a normal overrun passes and a runaway is stopped.">Limits</abbr></strong> and, in priority order, the <strong><abbr title="One complete choice of Harness, Account, model and effort, where the model has one. The Account gives the Provider and the Account kind. The set of available agent setups changes over time.">Agent setups</abbr></strong>
+that can do it, each with an <strong><abbr title="What the Planner expects a Task to take with one Agent setup: time, tokens, cost and Quota use. Corrected over time by comparing it with what Attempts really used.">Estimate</abbr></strong>. It is done through one or more
+<strong><abbr title="One go at a Task: given its Instructions, Limits, the Environment to work in and its Agent setups in priority order, it tries them one Attempt at a time until one succeeds or none are left. It ends with a structured result that accounts for every attempt.">Task runs</abbr></strong>, all in the same <strong><abbr title="One complete choice of Host, Sandbox and Starting point, with how many Environments it may hold at once. It gives an operating system, network access and tools, and Harnesses are installed in it when needed.">Environment setup</abbr></strong>. A ticket that passes the
 check is still a ticket until a plan takes it in, so one ticket can be a task
 in several plans.</p>
-<p><strong>Requirements</strong>:
-What a <strong>Task</strong> needs from an <strong>Environment setup</strong>: operating system, network
-access, tools and the weakest <strong>Sandbox</strong> it may run in.
+<p><strong><abbr title="What a Task needs from an Environment setup: operating system, network access, tools and the weakest Sandbox it may run in.">Requirements</abbr></strong>:
+What a <strong><abbr title="What AIM makes of one Ticket in a Plan: its Instructions, its Requirements, its Limits and, in priority order, the Agent setups that can do it, each with an Estimate. It is done through one or more Task runs, all in the same Environment setup. A ticket that passes the check is still a ticket until a plan takes it in, so one ticket can be a task in several plans.">Task</abbr></strong> needs from an <strong><abbr title="One complete choice of Host, Sandbox and Starting point, with how many Environments it may hold at once. It gives an operating system, network access and tools, and Harnesses are installed in it when needed.">Environment setup</abbr></strong>: operating system, network
+access, tools and the weakest <strong><abbr title="What keeps an Agent apart from the rest of its Host, and gives it its operating system: none, systemd restrictions, a container or a virtual machine. Sandboxes can nest, such as a container in a virtual machine, and each is entered through what it runs in.">Sandbox</abbr></strong> it may run in.
 <em>Avoid</em>: Needs, constraints</p>
-<p><strong>Estimate</strong>:
-What the <strong>Planner</strong> expects a <strong>Task</strong> to take with one <strong>Agent setup</strong>:
-time, tokens, cost and <strong>Quota</strong> use. Corrected over time by comparing it with
-what <strong>Attempts</strong> really used.
+<p><strong><abbr title="What the Planner expects a Task to take with one Agent setup: time, tokens, cost and Quota use. Corrected over time by comparing it with what Attempts really used.">Estimate</abbr></strong>:
+What the <strong><abbr title="The Component that makes a Plan from the chosen Tickets: for each Task it decides which Agent setups may do it, in which order to try them, what each will take and the Limits, weighing Quota, cost and time. It judges, and the Executor carries the result out.">Planner</abbr></strong> expects a <strong><abbr title="What AIM makes of one Ticket in a Plan: its Instructions, its Requirements, its Limits and, in priority order, the Agent setups that can do it, each with an Estimate. It is done through one or more Task runs, all in the same Environment setup. A ticket that passes the check is still a ticket until a plan takes it in, so one ticket can be a task in several plans.">Task</abbr></strong> to take with one <strong><abbr title="One complete choice of Harness, Account, model and effort, where the model has one. The Account gives the Provider and the Account kind. The set of available agent setups changes over time.">Agent setup</abbr></strong>:
+time, tokens, cost and <strong><abbr title="How much use an Account has left, when that resets, and what use costs. Other work spends it too, so a value is only true when it is read, and it is read again when it matters.">Quota</abbr></strong> use. Corrected over time by comparing it with
+what <strong><abbr title="One Agent setup tried within a Task run. It can fail before an Agent starts, such as when the agent setup is not available or its Quota is too low, or with what the agent does. When it fails, the next agent setup in the list gets its own attempt.">Attempts</abbr></strong> really used.
 <em>Avoid</em>: Guess, forecast</p>
-<p><strong>Task run</strong>:
-One go at a <strong>Task</strong>: given its <strong>Instructions</strong>, <strong>Limits</strong>, the
-<strong>Environment</strong> to work in and its <strong>Agent setups</strong> in priority order, it tries
-them one <strong>Attempt</strong> at a time until one succeeds or none are left. It ends
+<p><strong><abbr title="One go at a Task: given its Instructions, Limits, the Environment to work in and its Agent setups in priority order, it tries them one Attempt at a time until one succeeds or none are left. It ends with a structured result that accounts for every attempt.">Task run</abbr></strong>:
+One go at a <strong><abbr title="What AIM makes of one Ticket in a Plan: its Instructions, its Requirements, its Limits and, in priority order, the Agent setups that can do it, each with an Estimate. It is done through one or more Task runs, all in the same Environment setup. A ticket that passes the check is still a ticket until a plan takes it in, so one ticket can be a task in several plans.">Task</abbr></strong>: given its <strong><abbr title="What an Agent is told: the Brief, inside AIM's own parts, which say how to report back and, on a later Attempt, how to go on from a Handover.">Instructions</abbr></strong>, <strong><abbr title="What one Attempt may use before it is stopped: time, money, tokens and a share of a subscription's Quota. Not an estimate but a hard stop: the Planner sets them from that attempt's Estimate with headroom, so a normal overrun passes and a runaway is stopped.">Limits</abbr></strong>, the
+<strong><abbr title="Where an Agent works: a folder inside a Sandbox on a Host, made from an Environment setup. Kept separate from the Agent setup so any environment can be combined with any agent setup.">Environment</abbr></strong> to work in and its <strong><abbr title="One complete choice of Harness, Account, model and effort, where the model has one. The Account gives the Provider and the Account kind. The set of available agent setups changes over time.">Agent setups</abbr></strong> in priority order, it tries
+them one <strong><abbr title="One Agent setup tried within a Task run. It can fail before an Agent starts, such as when the agent setup is not available or its Quota is too low, or with what the agent does. When it fails, the next agent setup in the list gets its own attempt.">Attempt</abbr></strong> at a time until one succeeds or none are left. It ends
 with a structured result that accounts for every attempt.
-<em>Avoid</em>: Agent run, job, dispatch</p>
-<p><strong>Attempt</strong>:
-One <strong>Agent setup</strong> tried within a <strong>Task run</strong>. It can fail before an
-<strong>Agent</strong> starts, such as when the agent setup is not available or its
-<strong>Quota</strong> is too low, or with what the agent does. When it fails, the next
+<em>Avoid</em>: <abbr title="A third-party AI coding tool, started by AIM to carry out work. Never an AIM process.">Agent</abbr> run, job, dispatch</p>
+<p><strong><abbr title="One Agent setup tried within a Task run. It can fail before an Agent starts, such as when the agent setup is not available or its Quota is too low, or with what the agent does. When it fails, the next agent setup in the list gets its own attempt.">Attempt</abbr></strong>:
+One <strong><abbr title="One complete choice of Harness, Account, model and effort, where the model has one. The Account gives the Provider and the Account kind. The set of available agent setups changes over time.">Agent setup</abbr></strong> tried within a <strong><abbr title="One go at a Task: given its Instructions, Limits, the Environment to work in and its Agent setups in priority order, it tries them one Attempt at a time until one succeeds or none are left. It ends with a structured result that accounts for every attempt.">Task run</abbr></strong>. It can fail before an
+<strong><abbr title="A third-party AI coding tool, started by AIM to carry out work. Never an AIM process.">Agent</abbr></strong> starts, such as when the agent setup is not available or its
+<strong><abbr title="How much use an Account has left, when that resets, and what use costs. Other work spends it too, so a value is only true when it is read, and it is read again when it matters.">Quota</abbr></strong> is too low, or with what the agent does. When it fails, the next
 agent setup in the list gets its own attempt.
 <em>Avoid</em>: Try, retry</p>
-<p><strong>Limits</strong>:
-What one <strong>Attempt</strong> may use before it is stopped: time, money, tokens and a
-share of a subscription's <strong>Quota</strong>. Not an estimate but a hard stop: the
-<strong>Planner</strong> sets them from that attempt's <strong>Estimate</strong> with headroom, so a
+<p><strong><abbr title="What one Attempt may use before it is stopped: time, money, tokens and a share of a subscription's Quota. Not an estimate but a hard stop: the Planner sets them from that attempt's Estimate with headroom, so a normal overrun passes and a runaway is stopped.">Limits</abbr></strong>:
+What one <strong><abbr title="One Agent setup tried within a Task run. It can fail before an Agent starts, such as when the agent setup is not available or its Quota is too low, or with what the agent does. When it fails, the next agent setup in the list gets its own attempt.">Attempt</abbr></strong> may use before it is stopped: time, money, tokens and a
+share of a subscription's <strong><abbr title="How much use an Account has left, when that resets, and what use costs. Other work spends it too, so a value is only true when it is read, and it is read again when it matters.">Quota</abbr></strong>. Not an estimate but a hard stop: the
+<strong><abbr title="The Component that makes a Plan from the chosen Tickets: for each Task it decides which Agent setups may do it, in which order to try them, what each will take and the Limits, weighing Quota, cost and time. It judges, and the Executor carries the result out.">Planner</abbr></strong> sets them from that attempt's <strong><abbr title="What the Planner expects a Task to take with one Agent setup: time, tokens, cost and Quota use. Corrected over time by comparing it with what Attempts really used.">Estimate</abbr></strong> with headroom, so a
 normal overrun passes and a runaway is stopped.
 <em>Avoid</em>: Budget</p>
-<p><strong>Environment</strong>:
-Where an <strong>Agent</strong> works: a folder inside a <strong>Sandbox</strong> on a <strong>Host</strong>, made
-from an <strong>Environment setup</strong>. Kept separate from the <strong>Agent setup</strong> so any
+<p><strong><abbr title="Where an Agent works: a folder inside a Sandbox on a Host, made from an Environment setup. Kept separate from the Agent setup so any environment can be combined with any agent setup.">Environment</abbr></strong>:
+Where an <strong><abbr title="A third-party AI coding tool, started by AIM to carry out work. Never an AIM process.">Agent</abbr></strong> works: a folder inside a <strong><abbr title="What keeps an Agent apart from the rest of its Host, and gives it its operating system: none, systemd restrictions, a container or a virtual machine. Sandboxes can nest, such as a container in a virtual machine, and each is entered through what it runs in.">Sandbox</abbr></strong> on a <strong><abbr title="A computer AIM reaches directly, such as the local machine or a server on the network. A virtual machine reached only through another host is a Sandbox on that host.">Host</abbr></strong>, made
+from an <strong><abbr title="One complete choice of Host, Sandbox and Starting point, with how many Environments it may hold at once. It gives an operating system, network access and tools, and Harnesses are installed in it when needed.">Environment setup</abbr></strong>. Kept separate from the <strong><abbr title="One complete choice of Harness, Account, model and effort, where the model has one. The Account gives the Provider and the Account kind. The set of available agent setups changes over time.">Agent setup</abbr></strong> so any
 environment can be combined with any agent setup.
 <em>Avoid</em>: Workspace</p>
-<p><strong>Environment setup</strong>:
-One complete choice of <strong>Host</strong>, <strong>Sandbox</strong> and <strong>Starting point</strong>, with how
-many <strong>Environments</strong> it may hold at once. It gives an operating system,
+<p><strong><abbr title="One complete choice of Host, Sandbox and Starting point, with how many Environments it may hold at once. It gives an operating system, network access and tools, and Harnesses are installed in it when needed.">Environment setup</abbr></strong>:
+One complete choice of <strong><abbr title="A computer AIM reaches directly, such as the local machine or a server on the network. A virtual machine reached only through another host is a Sandbox on that host.">Host</abbr></strong>, <strong><abbr title="What keeps an Agent apart from the rest of its Host, and gives it its operating system: none, systemd restrictions, a container or a virtual machine. Sandboxes can nest, such as a container in a virtual machine, and each is entered through what it runs in.">Sandbox</abbr></strong> and <strong><abbr title="The files a new Environment begins with, such as a copy of a folder. An Agent may start over at any time, a few times at most, and then gets a fresh Environment from the same starting point.">Starting point</abbr></strong>, with how
+many <strong><abbr title="Where an Agent works: a folder inside a Sandbox on a Host, made from an Environment setup. Kept separate from the Agent setup so any environment can be combined with any agent setup.">Environments</abbr></strong> it may hold at once. It gives an operating system,
 network access and tools, and <strong>Harnesses</strong> are installed in it when needed.
-<em>Avoid</em>: Environment config</p>
-<p><strong>Host</strong>:
+<em>Avoid</em>: <abbr title="Where an Agent works: a folder inside a Sandbox on a Host, made from an Environment setup. Kept separate from the Agent setup so any environment can be combined with any agent setup.">Environment</abbr> config</p>
+<p><strong><abbr title="A computer AIM reaches directly, such as the local machine or a server on the network. A virtual machine reached only through another host is a Sandbox on that host.">Host</abbr></strong>:
 A computer AIM reaches directly, such as the local machine or a server on the
-network. A virtual machine reached only through another host is a <strong>Sandbox</strong>
+network. A virtual machine reached only through another host is a <strong><abbr title="What keeps an Agent apart from the rest of its Host, and gives it its operating system: none, systemd restrictions, a container or a virtual machine. Sandboxes can nest, such as a container in a virtual machine, and each is entered through what it runs in.">Sandbox</abbr></strong>
 on that host.
 <em>Avoid</em>: Server, node, machine</p>
-<p><strong>Sandbox</strong>:
-What keeps an <strong>Agent</strong> apart from the rest of its <strong>Host</strong>, and gives it its
+<p><strong><abbr title="What keeps an Agent apart from the rest of its Host, and gives it its operating system: none, systemd restrictions, a container or a virtual machine. Sandboxes can nest, such as a container in a virtual machine, and each is entered through what it runs in.">Sandbox</abbr></strong>:
+What keeps an <strong><abbr title="A third-party AI coding tool, started by AIM to carry out work. Never an AIM process.">Agent</abbr></strong> apart from the rest of its <strong><abbr title="A computer AIM reaches directly, such as the local machine or a server on the network. A virtual machine reached only through another host is a Sandbox on that host.">Host</abbr></strong>, and gives it its
 operating system: none, systemd restrictions, a container or a virtual
 machine. Sandboxes can nest, such as a container in a virtual machine, and
 each is entered through what it runs in.
 <em>Avoid</em>: Isolation, runtime</p>
-<p><strong>Starting point</strong>:
-The files a new <strong>Environment</strong> begins with, such as a copy of a folder. An
-<strong>Agent</strong> may start over at any time, a few times at most, and then gets a
-fresh <strong>Environment</strong> from the same starting point.
+<p><strong><abbr title="The files a new Environment begins with, such as a copy of a folder. An Agent may start over at any time, a few times at most, and then gets a fresh Environment from the same starting point.">Starting point</abbr></strong>:
+The files a new <strong><abbr title="Where an Agent works: a folder inside a Sandbox on a Host, made from an Environment setup. Kept separate from the Agent setup so any environment can be combined with any agent setup.">Environment</abbr></strong> begins with, such as a copy of a folder. An
+<strong><abbr title="A third-party AI coding tool, started by AIM to carry out work. Never an AIM process.">Agent</abbr></strong> may start over at any time, a few times at most, and then gets a
+fresh <strong><abbr title="Where an Agent works: a folder inside a Sandbox on a Host, made from an Environment setup. Kept separate from the Agent setup so any environment can be combined with any agent setup.">Environment</abbr></strong> from the same starting point.
 <em>Avoid</em>: Template, base</p>
-<p><strong>Brief</strong>:
-A <strong>Ticket</strong>'s goal and acceptance criteria as written, handed to a <strong>Task
+<p><strong><abbr title="A Ticket's goal and acceptance criteria as written, handed to a Task run unchanged. It has a goal and at least one acceptance criterion. The ticket marks each criterion as checked by an Agent or by a human, such as whether a game feels better to play.">Brief</abbr></strong>:
+A <strong><abbr title="An item in an outside tracker, such as a GitHub issue or a Vikunja todo, where a human describes work to be done. Before it can be planned it must be plainly work for Agents, not for a human, and state its goal and acceptance criteria, what it depends on and its Requirements, each at least as &quot;none&quot; to show it was considered.">Ticket</abbr></strong>'s goal and acceptance criteria as written, handed to a <strong><abbr title="What AIM makes of one Ticket in a Plan: its Instructions, its Requirements, its Limits and, in priority order, the Agent setups that can do it, each with an Estimate. It is done through one or more Task runs, all in the same Environment setup. A ticket that passes the check is still a ticket until a plan takes it in, so one ticket can be a task in several plans.">Task</abbr>
 run</strong> unchanged. It has a goal and at least one acceptance criterion. The
-ticket marks each criterion as checked by an <strong>Agent</strong> or by a human, such as
+ticket marks each criterion as checked by an <strong><abbr title="A third-party AI coding tool, started by AIM to carry out work. Never an AIM process.">Agent</abbr></strong> or by a human, such as
 whether a game feels better to play.
 <em>Avoid</em>: Spec, description</p>
-<p><strong>Instructions</strong>:
-What an <strong>Agent</strong> is told: the <strong>Brief</strong>, inside AIM's own parts, which say
-how to report back and, on a later <strong>Attempt</strong>, how to go on from a
-<strong>Handover</strong>.
+<p><strong><abbr title="What an Agent is told: the Brief, inside AIM's own parts, which say how to report back and, on a later Attempt, how to go on from a Handover.">Instructions</abbr></strong>:
+What an <strong><abbr title="A third-party AI coding tool, started by AIM to carry out work. Never an AIM process.">Agent</abbr></strong> is told: the <strong><abbr title="A Ticket's goal and acceptance criteria as written, handed to a Task run unchanged. It has a goal and at least one acceptance criterion. The ticket marks each criterion as checked by an Agent or by a human, such as whether a game feels better to play.">Brief</abbr></strong>, inside AIM's own parts, which say
+how to report back and, on a later <strong><abbr title="One Agent setup tried within a Task run. It can fail before an Agent starts, such as when the agent setup is not available or its Quota is too low, or with what the agent does. When it fails, the next agent setup in the list gets its own attempt.">Attempt</abbr></strong>, how to go on from a
+<strong><abbr title="An Agent's account for the next one: what it did and why, whether its approach still looks right, the problems it has and the next step it suggests. AIM adds which files changed. The next agent weighs it rather than follows it, and may take another way or start over.">Handover</abbr></strong>.
 <em>Avoid</em>: Prompt</p>
-<p><strong>Handover</strong>:
-An <strong>Agent</strong>'s account for the next one: what it did and why, whether its
+<p><strong><abbr title="An Agent's account for the next one: what it did and why, whether its approach still looks right, the problems it has and the next step it suggests. AIM adds which files changed. The next agent weighs it rather than follows it, and may take another way or start over.">Handover</abbr></strong>:
+An <strong><abbr title="A third-party AI coding tool, started by AIM to carry out work. Never an AIM process.">Agent</abbr></strong>'s account for the next one: what it did and why, whether its
 approach still looks right, the problems it has and the next step it
 suggests. AIM adds which files changed. The next agent weighs it rather than
 follows it, and may take another way or start over.</p>
-<p><strong>Assumption</strong>:
-A question an <strong>Agent</strong> answered itself to keep going, because the answer
+<p><strong><abbr title="A question an Agent answered itself to keep going, because the answer was reasonable and cheap to undo. It is listed, with why, for a human to confirm later.">Assumption</abbr></strong>:
+A question an <strong><abbr title="A third-party AI coding tool, started by AIM to carry out work. Never an AIM process.">Agent</abbr></strong> answered itself to keep going, because the answer
 was reasonable and cheap to undo. It is listed, with why, for a human to
 confirm later.
 <em>Avoid</em>: Guess</p>
-<p><strong>Evidence</strong>:
-How an <strong>Agent</strong> checked one acceptance criterion of the <strong>Ticket</strong>, such as a
+<p><strong><abbr title="How an Agent checked one acceptance criterion of the Ticket, such as a test or a command it ran. Done needs evidence for every criterion. AIM checks that each one is covered, not that the evidence is true.">Evidence</abbr></strong>:
+How an <strong><abbr title="A third-party AI coding tool, started by AIM to carry out work. Never an AIM process.">Agent</abbr></strong> checked one acceptance criterion of the <strong><abbr title="An item in an outside tracker, such as a GitHub issue or a Vikunja todo, where a human describes work to be done. Before it can be planned it must be plainly work for Agents, not for a human, and state its goal and acceptance criteria, what it depends on and its Requirements, each at least as &quot;none&quot; to show it was considered.">Ticket</abbr></strong>, such as a
 test or a command it ran. Done needs evidence for every criterion. AIM checks
 that each one is covered, not that the evidence is true.
 <em>Avoid</em>: Proof</p>
-<p><strong>Verdict</strong>:
-A human's judgement of an acceptance criterion the <strong>Ticket</strong> marks for a
+<p><strong><abbr title="A human's judgement of an acceptance criterion the Ticket marks for a human: accepted or not, with feedback. A rejection leads to rework.">Verdict</abbr></strong>:
+A human's judgement of an acceptance criterion the <strong><abbr title="An item in an outside tracker, such as a GitHub issue or a Vikunja todo, where a human describes work to be done. Before it can be planned it must be plainly work for Agents, not for a human, and state its goal and acceptance criteria, what it depends on and its Requirements, each at least as &quot;none&quot; to show it was considered.">Ticket</abbr></strong> marks for a
 human: accepted or not, with feedback. A rejection leads to rework.
 <em>Avoid</em>: Approval, review</p>
-<p><strong>Planner</strong>:
-The <strong>Component</strong> that makes a <strong>Plan</strong> from the chosen <strong>Tickets</strong>: for each
-<strong>Task</strong> it decides which <strong>Agent setups</strong> may do it, in which order to try
-them, what each will take and the <strong>Limits</strong>, weighing <strong>Quota</strong>, cost and
-time. It judges, and the <strong>Executor</strong> carries the result out.</p>
-<p><strong>Executor</strong>:
-The <strong>Component</strong> that carries out a <strong>Plan</strong>: it starts each <strong>Task</strong> once
+<p><strong><abbr title="The Component that makes a Plan from the chosen Tickets: for each Task it decides which Agent setups may do it, in which order to try them, what each will take and the Limits, weighing Quota, cost and time. It judges, and the Executor carries the result out.">Planner</abbr></strong>:
+The <strong><abbr title="A part of AIM with one job, such as the agent runner or the Planner, that the rest of AIM uses only through its interface. It reaches what varies, such as a Harness, through ports that adapters fill in. In code it is one Python package.">Component</abbr></strong> that makes a <strong><abbr title="The Tickets chosen for one effort, each made a Task, with what each waits for and the Planner's choices for every task. Agents can carry it out to the end without a human, and the Executor does.">Plan</abbr></strong> from the chosen <strong><abbr title="An item in an outside tracker, such as a GitHub issue or a Vikunja todo, where a human describes work to be done. Before it can be planned it must be plainly work for Agents, not for a human, and state its goal and acceptance criteria, what it depends on and its Requirements, each at least as &quot;none&quot; to show it was considered.">Tickets</abbr></strong>: for each
+<strong><abbr title="What AIM makes of one Ticket in a Plan: its Instructions, its Requirements, its Limits and, in priority order, the Agent setups that can do it, each with an Estimate. It is done through one or more Task runs, all in the same Environment setup. A ticket that passes the check is still a ticket until a plan takes it in, so one ticket can be a task in several plans.">Task</abbr></strong> it decides which <strong><abbr title="One complete choice of Harness, Account, model and effort, where the model has one. The Account gives the Provider and the Account kind. The set of available agent setups changes over time.">Agent setups</abbr></strong> may do it, in which order to try
+them, what each will take and the <strong><abbr title="What one Attempt may use before it is stopped: time, money, tokens and a share of a subscription's Quota. Not an estimate but a hard stop: the Planner sets them from that attempt's Estimate with headroom, so a normal overrun passes and a runaway is stopped.">Limits</abbr></strong>, weighing <strong><abbr title="How much use an Account has left, when that resets, and what use costs. Other work spends it too, so a value is only true when it is read, and it is read again when it matters.">Quota</abbr></strong>, cost and
+time. It judges, and the <strong><abbr title="The Component that carries out a Plan: it starts each Task once what it depends on has finished, works out the critical path from the Estimates, and starts the Task runs. When a Task starts it picks its Environment setup: the least busy one with room that meets the Requirements and where at least one of the Task's Agent setups can run. It follows rules and never judges. A User starts it from the CLI or the web app.">Executor</abbr></strong> carries the result out.</p>
+<p><strong><abbr title="The Component that carries out a Plan: it starts each Task once what it depends on has finished, works out the critical path from the Estimates, and starts the Task runs. When a Task starts it picks its Environment setup: the least busy one with room that meets the Requirements and where at least one of the Task's Agent setups can run. It follows rules and never judges. A User starts it from the CLI or the web app.">Executor</abbr></strong>:
+The <strong><abbr title="A part of AIM with one job, such as the agent runner or the Planner, that the rest of AIM uses only through its interface. It reaches what varies, such as a Harness, through ports that adapters fill in. In code it is one Python package.">Component</abbr></strong> that carries out a <strong><abbr title="The Tickets chosen for one effort, each made a Task, with what each waits for and the Planner's choices for every task. Agents can carry it out to the end without a human, and the Executor does.">Plan</abbr></strong>: it starts each <strong><abbr title="What AIM makes of one Ticket in a Plan: its Instructions, its Requirements, its Limits and, in priority order, the Agent setups that can do it, each with an Estimate. It is done through one or more Task runs, all in the same Environment setup. A ticket that passes the check is still a ticket until a plan takes it in, so one ticket can be a task in several plans.">Task</abbr></strong> once
 what it depends on has finished, works out the critical path
-from the <strong>Estimates</strong>, and starts the <strong>Task runs</strong>. When a <strong>Task</strong> starts it
-picks its <strong>Environment setup</strong>: the least busy one with room that meets the
-<strong>Requirements</strong> and where at least one of the <strong>Task</strong>'s <strong>Agent setups</strong> can
-run. It follows rules and never judges. A <strong>User</strong> starts it from the CLI or
+from the <strong><abbr title="What the Planner expects a Task to take with one Agent setup: time, tokens, cost and Quota use. Corrected over time by comparing it with what Attempts really used.">Estimates</abbr></strong>, and starts the <strong><abbr title="One go at a Task: given its Instructions, Limits, the Environment to work in and its Agent setups in priority order, it tries them one Attempt at a time until one succeeds or none are left. It ends with a structured result that accounts for every attempt.">Task runs</abbr></strong>. When a <strong><abbr title="What AIM makes of one Ticket in a Plan: its Instructions, its Requirements, its Limits and, in priority order, the Agent setups that can do it, each with an Estimate. It is done through one or more Task runs, all in the same Environment setup. A ticket that passes the check is still a ticket until a plan takes it in, so one ticket can be a task in several plans.">Task</abbr></strong> starts it
+picks its <strong><abbr title="One complete choice of Host, Sandbox and Starting point, with how many Environments it may hold at once. It gives an operating system, network access and tools, and Harnesses are installed in it when needed.">Environment setup</abbr></strong>: the least busy one with room that meets the
+<strong><abbr title="What a Task needs from an Environment setup: operating system, network access, tools and the weakest Sandbox it may run in.">Requirements</abbr></strong> and where at least one of the <strong><abbr title="What AIM makes of one Ticket in a Plan: its Instructions, its Requirements, its Limits and, in priority order, the Agent setups that can do it, each with an Estimate. It is done through one or more Task runs, all in the same Environment setup. A ticket that passes the check is still a ticket until a plan takes it in, so one ticket can be a task in several plans.">Task</abbr></strong>'s <strong><abbr title="One complete choice of Harness, Account, model and effort, where the model has one. The Account gives the Provider and the Account kind. The set of available agent setups changes over time.">Agent setups</abbr></strong> can
+run. It follows rules and never judges. A <strong><abbr title="A person who signs in to AIM. Each user has their own Accounts, Agent setups, Ticket sources and Plans. Hosts and Environment setups may be shared between users.">User</abbr></strong> starts it from the CLI or
 the web app.
 <em>Avoid</em>: Runner, orchestrator</p>
 <h2 id="structure">Structure<a class="headerlink" href="#structure" title="Permanent link">&para;</a></h2>
-<p><strong>Component</strong>:
-A part of AIM with one job, such as the agent runner or the <strong>Planner</strong>, that
+<p><strong><abbr title="A part of AIM with one job, such as the agent runner or the Planner, that the rest of AIM uses only through its interface. It reaches what varies, such as a Harness, through ports that adapters fill in. In code it is one Python package.">Component</abbr></strong>:
+A part of AIM with one job, such as the agent runner or the <strong><abbr title="The Component that makes a Plan from the chosen Tickets: for each Task it decides which Agent setups may do it, in which order to try them, what each will take and the Limits, weighing Quota, cost and time. It judges, and the Executor carries the result out.">Planner</abbr></strong>, that
 the rest of AIM uses only through its interface. It reaches what varies, such
-as a <strong>Harness</strong>, through ports that adapters fill in. In code it is one
+as a <strong><abbr title="The program around a model that AIM starts and talks to, such as Claude Code, Codex or opencode. It runs the model with its own tools and code, which read files, run commands and gather what the model needs. A running harness is an Agent. Not every harness runs on every operating system.">Harness</abbr></strong>, through ports that adapters fill in. In code it is one
 Python package.
 <em>Avoid</em>: Module, hexagon, service</p>
 
@@ -881,7 +881,7 @@ Python package.
       
         
         
-      <script id="__config" type="application/json">{"annotate":null,"base":"..","features":[],"redirect":null,"search":"../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+      <script id="__config" type="application/json">{"annotate":null,"base":"..","features":["content.tooltips"],"redirect":null,"search":"../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
   
