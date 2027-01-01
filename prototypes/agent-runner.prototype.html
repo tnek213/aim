@@ -978,7 +978,8 @@ const AIM = (() => {
         if (script.behavior === "auth_error" || script.behavior === "crash_start") {
           const why = script.behavior === "auth_error" ? `authentication with the **Account** ${a.name} failed` : `the ${s.harness} **Harness** crashed before any work`;
           say("Harness adapter", "Agent runner", `the **Agent** could not start: ${why}`, "ret");
-          at.status = "failed"; at.why = why.replace(/\*\*/g, ""); at.usage = "nothing"; at.env = curEnv;
+          // An Agent that could not start is unavailable, one that crashed failed (the walking skeleton).
+          at.status = script.behavior === "auth_error" ? "unavailable" : "failed"; at.why = why.replace(/\*\*/g, ""); at.usage = "nothing"; at.env = curEnv;
           say("Agent runner", "Disk", "records the **Attempt**: status, transcript and cost");
           prev = { didWork: false, handover: prev ? prev.handover : null };
           continue;

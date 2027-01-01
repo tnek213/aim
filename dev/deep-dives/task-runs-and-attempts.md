@@ -35,23 +35,3 @@ and a follow-up **Task run** carries them (ADR 0015).
   feedback only, or the earlier answer and **Evidence** too?
 - Work that waits for a verdict does not stop what depends on it (ADR 0013).
   When a rejection changes that work, who tells the tasks built on it?
-
-## An agent that could not start
-
-An **Attempt** whose agent could not start, such as after an authentication
-error, is failed in the prototype. The walking skeleton records it as
-unavailable. ADR 0017 makes a task run unavailable only when no attempt could
-start, so the choice decides whether such a run ends as unavailable or failed.
-
-## Limits
-
-**Limits** are per **Attempt**, each from its own **Estimate** with headroom.
-
-- Paid extra usage on a subscription costs money too. Does it count against the
-  money limit, as the prototype assumes?
-- Is one headroom factor right for time, tokens, money and **Quota**?
-
-## Starting over
-
-- When an agent starts over, is the old **Environment** worth keeping after the
-  attempt, for the next agent to compare?
