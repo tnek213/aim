@@ -31,20 +31,62 @@ its interface too, like the front ends.
 
 ## The agent runner and its ports
 
-```mermaid alt="Callers use the runner's interface, which uses its private logic, which uses the ports. The fake adapters implement the ports."
-flowchart LR
-    callers["aim, aim-server, later the Executor"] --> interface
-    subgraph runner ["aim.runner"]
-        interface["interface (__init__)"] --> logic["logic (private _ modules)"]
-        logic --> ports["ports.py: Harness, Environments, Record store, Clock"]
-    end
-    process["ProcessHarness and fixture scripts"] -- implements --> ports
-    folders["TempFolderEnvironments"] -- implements --> ports
-    memory["InMemoryRecordStore"] -- implements --> ports
-    clocks["SystemClock, FakeClock"] -- implements --> ports
+The runner reaches everything that varies through four ports, and each port
+can be filled by more than one adapter. Green is real, yellow a fake, and grey
+with a dashed border not built yet.
+
+```d2 alt="Callers use the agent runner, which uses four ports. Harness: ProcessHarness with fixture scripts, a fake, and later Claude Code, Codex and opencode. Environments: TempFolderEnvironments, a fake, and later Sandboxes. Record store: InMemoryRecordStore, a fake, and later SQLite. Clock: SystemClock, real, and FakeClock for tests."
+# ELK keeps the ports in the order they are written
+vars: {
+  d2-config: {
+    layout-engine: elk
+  }
+}
+direction: down
+
+callers: Callers {
+  style.fill: "#FFFFFF"
+  aim: aim
+  server: aim-server
+  executor: Executor (later) {style.stroke-dash: 4; style.fill: "#F2F2F2"; style.font-color: "#777777"}
+}
+
+runner: "Agent runner (aim.runner)\nuses these ports, never an adapter" {
+  style.fill: "#E8EEFF"
+  style.stroke: "#4A5FC1"
+  style.stroke-width: 3
+  style.font-size: 20
+}
+
+harness: "Harness port" {
+  style.fill: "#FAFAFA"
+  fake: "ProcessHarness\n+ fixture scripts" {style.fill: "#FFF3B0"}
+  later: "Claude Code\nCodex\nopencode" {style.fill: "#F2F2F2"; style.stroke-dash: 4; style.font-color: "#777777"}
+}
+environments: "Environments port" {
+  style.fill: "#FAFAFA"
+  fake: TempFolderEnvironments {style.fill: "#FFF3B0"}
+  later: "Sandbox: none, systemd,\ncontainer, VM" {style.fill: "#F2F2F2"; style.stroke-dash: 4; style.font-color: "#777777"}
+}
+records: "Record store port" {
+  style.fill: "#FAFAFA"
+  fake: InMemoryRecordStore {style.fill: "#FFF3B0"}
+  later: SQLite {style.fill: "#F2F2F2"; style.stroke-dash: 4; style.font-color: "#777777"}
+}
+clock: "Clock port" {
+  style.fill: "#FAFAFA"
+  real: SystemClock {style.fill: "#D8F0D8"}
+  fake: "FakeClock (tests)" {style.fill: "#FFF3B0"}
+}
+
+callers -> runner
+runner -> harness
+runner -> environments
+runner -> records
+runner -> clock
 ```
 
-For now every adapter is a fake, in `aim.runner.adapters`. The fake harness
+The adapters are in `aim.runner.adapters`. The fake harness
 runs fixture scripts as processes (ADR 0018), written from real Claude Code
 output kept beside them in `fixtures/observed/`.
 

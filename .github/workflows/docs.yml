@@ -40,10 +40,10 @@ jobs:
       # v10.4.2
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
         if: github.event.action != 'closed'
-      # the labels of the diagrams need a font for serif, sans-serif and monospace, and the runner
-      # has none (scripts/docs-site.py)
+      # the labels of the diagrams need a font for serif, sans-serif and monospace, and d2's need
+      # Source Sans 3, and the runner has none (scripts/docs-site.py)
       - if: github.event.action != 'closed'
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-dejavu-core
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-dejavu-core fonts-adobe-sourcesans3
       - if: github.event.action != 'closed'
         env:
           REPO: ${{ github.event.repository.name }}

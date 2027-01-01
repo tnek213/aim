@@ -147,6 +147,16 @@ PROBE = (
     '<text x="2" y="16" font-size="16" font-family="{family}">{text}</text></svg>'
 )
 CSS_FAMILY = re.compile(r"font-family\s*:\s*([^;}]+)")
+# an @font-face rule declares a font the SVG embeds, which resvg does not load, so it is kept as it
+# is and its family is no font a text can draw in
+FONT_FACE = re.compile(r"@font-face\s*\{[^}]*\}")
+CSS_FONT = re.compile(r"(@font-face\s*\{[^}]*\})|font-family\s*:\s*([^;}]+)")
+# d2 embeds its fonts (Source Sans Pro and Source Code Pro) by names like d2-123-font-bold. Its
+# boxes are sized for them, so the installed Source Sans 3 (fonts-adobe-sourcesans3) draws its
+# text, as DejaVu Sans would overflow them. Without it the text falls back to sans-serif.
+D2_FONT = re.compile(r"d2-\d+-font-([a-z-]+)")
+# quoted, as a CSS font name that is not quoted cannot start with a digit
+D2_SANS = "Source Sans 3"
 SVG_NS = "http://www.w3.org/2000/svg"
 OPENING_FENCE = re.compile(r"^([ \t]*)(`{3,}|~{3,})(.*)$")
 ALT = re.compile(r'\balt="([^"]*)"')
@@ -198,18 +208,36 @@ def installed_fonts() -> Fonts:
     return Fonts(first("serif"), first("sans-serif"), first("monospace"))
 
 
-def fitted(family: str) -> str:
-    """A font-family list as resvg draws it as meant: a generic family in lower case, and one
-    added after a list of named fonts alone, as resvg draws a missing font in serif."""
+def d2_font(parts: list[str]) -> tuple[str, dict[str, str]]:
+    """The generic family and the CSS that draw an embedded d2 font with an installed one."""
+    css: dict[str, str] = {}
+    if "bold" in parts:
+        css["font-weight"] = "bold"
+    elif "semibold" in parts:
+        css["font-weight"] = "600"
+    if "italic" in parts:
+        css["font-style"] = "italic"
+    return ("monospace" if "mono" in parts else f"'{D2_SANS}', sans-serif"), css
+
+
+def fitted(family: str) -> tuple[str, dict[str, str]]:
+    """A font-family list as resvg draws it as meant, with any CSS a d2 font asks for besides: a
+    generic family in lower case, and one added after a list of named fonts alone, as resvg draws
+    a missing font in serif."""
     names = [name.strip() for name in family.split(",") if name.strip()]
     lowered = [name.lower() if name.lower() in GENERIC_FONTS else name for name in names]
     if any(name in GENERIC_FONTS for name in lowered):
-        return ", ".join(lowered)
+        return ", ".join(lowered), {}
     for name in names:
-        generic = GENERIC_BY_NAME.get(name.strip("'\"").lower())
+        bare = name.strip("'\"")
+        d2 = D2_FONT.fullmatch(bare)
+        if d2 is not None:
+            generic, css = d2_font(d2[1].split("-"))
+            return ", ".join([*names, generic]), css
+        generic = GENERIC_BY_NAME.get(bare.lower())
         if generic is not None:
-            return ", ".join([*names, generic])
-    return family
+            return ", ".join([*names, generic]), {}
+    return family, {}
 
 
 def local(tag: str) -> str:
@@ -227,20 +255,27 @@ def with_generic_families(svg: bytes) -> bytes:
     def fit_css(css: str) -> str:
         def one(match: re.Match[str]) -> str:
             nonlocal changed
-            value = match[1].rstrip()
-            family = fitted(value)
-            if family == value:
+            if match[1] is not None:
+                return match[0]
+            value = match[2].rstrip()
+            family, extra = fitted(value)
+            if family == value and not extra:
                 return match[0]
             changed = True
-            return f"font-family: {family}{match[1][len(value) :]}"
+            declarations = "".join(f"; {name}: {setting}" for name, setting in extra.items())
+            return f"font-family: {family}{declarations}{match[2][len(value) :]}"
 
-        return CSS_FAMILY.sub(one, css)
+        return CSS_FONT.sub(one, css)
 
     for element in root.iter():
         family = element.get("font-family")
-        if family is not None and fitted(family) != family:
-            changed = True
-            element.set("font-family", fitted(family))
+        if family is not None:
+            new, extra = fitted(family)
+            if new != family or extra:
+                changed = True
+                element.set("font-family", new)
+                for name, setting in extra.items():
+                    _ = element.attrib.setdefault(name, setting)
         style = element.get("style")
         if style is not None:
             element.set("style", fit_css(style))
@@ -270,7 +305,7 @@ def text_families(svg: bytes) -> list[str]:
         css = element.get("style") or ""
         if local(element.tag) == "style":
             css += " " + "".join(element.itertext())
-        found += CSS_FAMILY.findall(css)
+        found += CSS_FAMILY.findall(FONT_FACE.sub("", css))
     return list(dict.fromkeys(family.strip() for family in found)) or [""]
 
 
