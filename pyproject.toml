@@ -54,8 +54,8 @@ extend-select = ["ANN"]
 # The runner turns any exception into the errored status, which is not an outcome (ADR 0014).
 "src/aim/runner/_run.py" = ["BLE001"]
 # Any error from the runner ends the command as errored, or the event stream with an error event.
-"src/aim/cli/__init__.py" = ["BLE001"]
-"src/aim/api/__init__.py" = ["BLE001"]
+"src/aim/cli/_main.py" = ["BLE001"]
+"src/aim/api/_app.py" = ["BLE001"]
 
 [tool.ty.environment]
 extra-paths = ["typings", "tests"]
