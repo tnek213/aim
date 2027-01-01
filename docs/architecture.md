@@ -1,15 +1,16 @@
 # Architecture
 
-AIM is built from **Components**: parts with one job that the rest of AIM uses
-only through their interface. Each one reaches what varies, such as a harness
-or the database, through ports that adapters fill in (ADR 0011). In code a
-component is one Python package.
+AIM is built from [**Components**](glossary.md): parts with one job that the
+rest of AIM uses only through their interface. Each one reaches what varies,
+such as a [**Harness**](glossary.md) or the database, through ports that
+adapters fill in (ADR 0011). In code a component is one Python package.
 
 ## Components
 
-The Executor and the Planner are not built yet. The runner's adapters exist
-only as fakes so far: no real harness, Sandbox or database. The colors follow
-[the diagram conventions](writing-docs.md#what-shapes-and-colors-mean).
+The [**Executor**](glossary.md) and the [**Planner**](glossary.md) are not built
+yet. The runner's adapters exist only as fakes so far: no real harness,
+[**Sandbox**](glossary.md) or database. The colors follow [the diagram
+conventions](writing-docs.md#what-shapes-and-colors-mean).
 
 ```d2 alt="The CLI and the REST server use the agent runner, and later they will also start the Executor, which uses the runner and the Planner. The runner reaches harness adapters, Environments and the Record store, which are only fakes so far. The Executor and the Planner are not built yet."
 vars: {
@@ -49,9 +50,9 @@ runner -> store
 ```
 
 The CLI and the REST server are separate commands, `aim` and `aim-server`, and
-never import each other. Later they will also start the Executor, which
-carries out a whole Plan. The Executor and the Planner reach the runner
-through its interface too, like the front ends.
+never import each other. Later they will also start the Executor, which carries
+out a whole [**Plan**](glossary.md). The Executor and the Planner reach the
+runner through its interface too, like the front ends.
 
 ## The agent runner and its ports
 
@@ -121,9 +122,10 @@ adapters, and the two front ends are independent.
 
 ## The walking skeleton
 
-The runner builds only one path: one Agent setup, one Attempt, done. Every
-other path raises `PathNotBuilt`, which names the outcome it will return and
-the ADR that decides it, and ends the Task run as errored. Each has a test in
+The runner builds only one path: one [**Agent setup**](glossary.md), one
+[**Attempt**](glossary.md), done. Every other path raises `PathNotBuilt`, which
+names the outcome it will return and the ADR that decides it, and ends the
+[**Task run**](glossary.md) as errored. Each has a test in
 `tests/runner/test_paths_not_built.py`, marked as an expected failure until a
 ticket builds it. `TODO(skeleton)` comments mark everything else left out:
 

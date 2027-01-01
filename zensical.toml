@@ -12,6 +12,7 @@ repo_name = "tnek213/aim"
 
 nav = [
   { "Home" = "index.md" },
+  { "Glossary" = "glossary.md" },
   { "For contributors" = ["contributing.md", "writing-docs.md", "architecture.md"] },
 ]
 
@@ -60,3 +61,7 @@ pymdownx.inlinehilite = {}
 # a code block even when its info string holds an option it does not know,
 # such as a diagram's alt="..."
 pymdownx.superfences.relaxed_headers = true
+# docs/glossary.md takes GLOSSARY.md at the repo root in, so the glossary has one source. A
+# missing file fails the build.
+pymdownx.snippets.base_path = ["."]
+pymdownx.snippets.check_paths = true

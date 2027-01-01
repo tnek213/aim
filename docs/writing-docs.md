@@ -12,6 +12,14 @@ another host. `check` runs it. Each pull request from a branch of this repo
 gets a preview of its site, linked in a comment, and `main` is published on
 GitHub Pages.
 
+## Bold
+
+Bold means "this word is a term with an exact meaning". In prose, make only a
+[glossary](glossary.md) term bold, once per page at its first use, and link it
+to the glossary, as in `[**Task run**](glossary.md)`. Use italics for the rare
+word that needs emphasis. In a diagram, bold marks only the part the diagram is
+about (below). The glossary itself makes every term bold wherever it is used.
+
 ## Diagrams
 
 A diagram is a fenced code block whose language is a
