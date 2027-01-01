@@ -10,7 +10,7 @@ repo_name = "tnek213/aim"
 
 nav = [
   { "Home" = "index.md" },
-  { "For contributors" = ["contributing.md", "architecture.md"] },
+  { "For contributors" = ["contributing.md", "writing-docs.md", "architecture.md"] },
 ]
 
 [project.theme]

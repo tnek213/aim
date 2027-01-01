@@ -7,25 +7,45 @@ component is one Python package.
 
 ## Components
 
-What is not built yet is yellow with a dashed border. The Executor and the
-Planner do not exist at all, so the lines to and from them are dotted. The
-runner's adapters exist only as fakes so far: no real harness, Sandbox or
-database.
+The Executor and the Planner are not built yet. The runner's adapters exist
+only as fakes so far: no real harness, Sandbox or database. The colors follow
+[the diagram conventions](writing-docs.md#what-shapes-and-colors-mean).
 
-```mermaid alt="The CLI and the REST server use the agent runner, and later they will also start the Executor, which uses the runner and the Planner. The runner reaches harness adapters, Environments and the Record store, which are only fakes so far. What is not built yet is yellow with a dashed border."
-flowchart LR
-    cli["aim (aim.cli)"] --> runner
-    api["aim-server (aim.api)"] --> runner
-    cli -.-> executor["Executor (later)"]
-    api -.-> executor
-    executor -.-> runner
-    executor -.-> planner["Planner and Ticket sources (later)"]
-    planner -.-> runner
-    runner["Agent runner (aim.runner)"] --> harnesses["Harness adapters (fakes only)"]
-    runner --> environments["Environments and Sandboxes (fakes only)"]
-    runner --> store["Record store (fakes only)"]
-    classDef notBuilt fill:#fff3b0,stroke:#b08800,stroke-width:2px,stroke-dasharray:6 4
-    class executor,planner,harnesses,environments,store notBuilt
+```d2 alt="The CLI and the REST server use the agent runner, and later they will also start the Executor, which uses the runner and the Planner. The runner reaches harness adapters, Environments and the Record store, which are only fakes so far. The Executor and the Planner are not built yet."
+vars: {
+  d2-config: {
+    layout-engine: elk
+  }
+}
+classes: {
+  exists: {style: {fill: "#E8EEFF"; stroke: "#4A5FC1"; bold: false}}
+  focus: {style: {fill: "#E8EEFF"; stroke: "#4A5FC1"; stroke-width: 3; bold: true}}
+  fake: {style: {fill: "#FFF3B0"; stroke: "#B08800"; bold: false}}
+  later: {style: {fill: "#F2F2F2"; stroke: "#999999"; stroke-dash: 4; font-color: "#666666"; bold: false}}
+  group: {style: {fill: "#FAFAFA"; stroke: "#BBBBBB"}}
+  not-yet: {style: {stroke: "#999999"; stroke-dash: 4}}
+}
+direction: right
+
+cli: "aim (aim.cli)" {class: exists}
+api: "aim-server (aim.api)" {class: exists}
+executor: "Executor (later)" {class: later}
+planner: "Planner and Ticket sources (later)" {class: later}
+runner: "Agent runner (aim.runner)" {class: focus}
+harnesses: "Harness adapters (fakes only)" {class: fake}
+environments: "Environments and Sandboxes (fakes only)" {class: fake}
+store: "Record store (fakes only)" {class: fake}
+
+cli -> runner
+api -> runner
+cli -> executor {class: not-yet}
+api -> executor {class: not-yet}
+executor -> runner {class: not-yet}
+executor -> planner {class: not-yet}
+planner -> runner {class: not-yet}
+runner -> harnesses
+runner -> environments
+runner -> store
 ```
 
 The CLI and the REST server are separate commands, `aim` and `aim-server`, and
@@ -36,51 +56,52 @@ through its interface too, like the front ends.
 ## The agent runner and its ports
 
 The runner reaches everything that varies through four ports, and each port
-can be filled by more than one adapter. Green is real, yellow a fake, and grey
-with a dashed border not built yet.
+can be filled by more than one adapter.
 
 ```d2 alt="Callers use the agent runner, which uses four ports. Harness: ProcessHarness with fixture scripts, a fake, and later Claude Code, Codex and opencode. Environments: TempFolderEnvironments, a fake, and later Sandboxes. Record store: InMemoryRecordStore, a fake, and later SQLite. Clock: SystemClock, real, and FakeClock for tests."
-# ELK keeps the ports in the order they are written
 vars: {
   d2-config: {
     layout-engine: elk
   }
 }
+classes: {
+  exists: {style: {fill: "#E8EEFF"; stroke: "#4A5FC1"; bold: false}}
+  focus: {style: {fill: "#E8EEFF"; stroke: "#4A5FC1"; stroke-width: 3; bold: true}}
+  fake: {style: {fill: "#FFF3B0"; stroke: "#B08800"; bold: false}}
+  later: {style: {fill: "#F2F2F2"; stroke: "#999999"; stroke-dash: 4; font-color: "#666666"; bold: false}}
+  group: {style: {fill: "#FAFAFA"; stroke: "#BBBBBB"}}
+  not-yet: {style: {stroke: "#999999"; stroke-dash: 4}}
+}
 direction: down
 
 callers: Callers {
-  style.fill: "#FFFFFF"
-  aim: aim
-  server: aim-server
-  executor: Executor (later) {style.stroke-dash: 4; style.fill: "#F2F2F2"; style.font-color: "#777777"}
+  class: group
+  aim: aim {class: exists}
+  server: aim-server {class: exists}
+  executor: "Executor (later)" {class: later}
 }
 
-runner: "Agent runner (aim.runner)\nuses these ports, never an adapter" {
-  style.fill: "#E8EEFF"
-  style.stroke: "#4A5FC1"
-  style.stroke-width: 3
-  style.font-size: 20
-}
+runner: "Agent runner (aim.runner)\nuses these ports, never an adapter" {class: focus}
 
 harness: "Harness port" {
-  style.fill: "#FAFAFA"
-  fake: "ProcessHarness\n+ fixture scripts" {style.fill: "#FFF3B0"}
-  later: "Claude Code\nCodex\nopencode" {style.fill: "#F2F2F2"; style.stroke-dash: 4; style.font-color: "#777777"}
+  class: group
+  fake: "ProcessHarness\n+ fixture scripts" {class: fake}
+  later: "Claude Code\nCodex\nopencode" {class: later}
 }
 environments: "Environments port" {
-  style.fill: "#FAFAFA"
-  fake: TempFolderEnvironments {style.fill: "#FFF3B0"}
-  later: "Sandbox: none, systemd,\ncontainer, VM" {style.fill: "#F2F2F2"; style.stroke-dash: 4; style.font-color: "#777777"}
+  class: group
+  fake: TempFolderEnvironments {class: fake}
+  later: "Sandbox: none, systemd,\ncontainer, VM" {class: later}
 }
 records: "Record store port" {
-  style.fill: "#FAFAFA"
-  fake: InMemoryRecordStore {style.fill: "#FFF3B0"}
-  later: SQLite {style.fill: "#F2F2F2"; style.stroke-dash: 4; style.font-color: "#777777"}
+  class: group
+  fake: InMemoryRecordStore {class: fake}
+  later: "SQLite" {class: later}
 }
 clock: "Clock port" {
-  style.fill: "#FAFAFA"
-  real: SystemClock {style.fill: "#D8F0D8"}
-  fake: "FakeClock (tests)" {style.fill: "#FFF3B0"}
+  class: group
+  real: SystemClock {class: exists}
+  fake: "FakeClock (tests)" {class: fake}
 }
 
 callers -> runner
