@@ -15,6 +15,8 @@ nav = [
 
 [project.theme]
 language = "en"
+# main.html there opens a picture larger on a click
+custom_dir = "overrides"
 # no fonts from Google Fonts, so a page loads nothing from another host
 font = false
 

@@ -4,7 +4,8 @@
                             after) and fail on any warning. DIR is replaced only after the build
                             passed, and only when it is missing, empty or a previous build.
 
-The site is zensical.toml over the pages in docs/. The build copies both into a temp directory and
+The site is zensical.toml over the pages in docs/, with the theme overrides in overrides/ (its
+main.html opens a picture larger on a click). The build copies all three into a temp directory and
 builds there, so nothing in the checkout changes. Before Zensical runs it fails on a page of docs/
 that the nav leaves out, and after Zensical on a page that has the browser fetch anything from
 another host (a script, stylesheet, font or picture), naming the page, the line and the URL.
@@ -52,6 +53,7 @@ from pydantic import BaseModel, JsonValue
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = "zensical.toml"
 DOCS = "docs"
+OVERRIDES = "overrides"
 # the file docs-site puts at the top of every site it builds, so only such a directory is replaced
 BUILD_MARKER = ".docs-site"
 PREFIX_ENV = "AIM_DOCS_PREFIX"
@@ -693,6 +695,7 @@ def build(target: Path | None) -> int:
         project = Path(temp)
         _ = shutil.copyfile(ROOT / CONFIG, project / CONFIG)
         _ = shutil.copytree(ROOT / DOCS, project / DOCS)
+        _ = shutil.copytree(ROOT / OVERRIDES, project / OVERRIDES)
         if report(render_diagrams(project / DOCS)):
             return 1
         if subprocess.run(["zensical", "build", "--strict"], cwd=project, check=False).returncode:
