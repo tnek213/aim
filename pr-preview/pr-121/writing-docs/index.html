@@ -481,6 +481,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#adrs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ADRs
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#bold" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -626,6 +637,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#adrs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ADRs
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#bold" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -705,6 +727,11 @@ page the nav in <code>zensical.toml</code> leaves out, or a page that loads anyt
 another host. <code>check</code> runs it. Each pull request from a branch of this repo
 gets a preview of its site, linked in a comment, and <code>main</code> is published on
 GitHub Pages.</p>
+<h2 id="adrs">ADRs<a class="headerlink" href="#adrs" title="Permanent link">&para;</a></h2>
+<p>Mention an ADR as "<a href="https://github.com/tnek213/aim/blob/6ff995cb9d8361a10c1dd23bcbba3ffa696d439a/dev/adr/0011-ports-and-adapters-around-each-component.md">ADR 0011</a>" in plain text. The build links each mention to
+the ADR's file on GitHub: on the published site the version on <code>main</code>, in a
+pull request's preview the version in that pull request. A mention of an ADR
+that does not exist fails the build.</p>
 <h2 id="bold">Bold<a class="headerlink" href="#bold" title="Permanent link">&para;</a></h2>
 <p>Bold means "this word is a term with an exact meaning". In prose, make only a
 <a href="../glossary/">glossary</a> term bold, once per page at its first use, and link it

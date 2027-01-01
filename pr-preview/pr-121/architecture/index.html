@@ -641,7 +641,7 @@
 <p>AIM is built from <a href="../glossary/"><strong>Components</strong></a>: parts with one job that the
 rest of AIM uses only through their interface. Each one reaches what varies,
 such as a <a href="../glossary/"><strong>Harness</strong></a> or the database, through ports that
-adapters fill in (ADR 0011). In code a component is one Python package.</p>
+adapters fill in (<a href="https://github.com/tnek213/aim/blob/6ff995cb9d8361a10c1dd23bcbba3ffa696d439a/dev/adr/0011-ports-and-adapters-around-each-component.md">ADR 0011</a>). In code a component is one Python package.</p>
 <h2 id="components">Components<a class="headerlink" href="#components" title="Permanent link">&para;</a></h2>
 <p>A web UI, <a href="../glossary/"><strong>Users</strong></a> with sign-in and sharing, the
 <a href="../glossary/"><strong>Executor</strong></a> and the <a href="../glossary/"><strong>Planner</strong></a> are not built
@@ -658,7 +658,7 @@ runner through its interface too, like the front ends.</p>
 can be filled by more than one adapter.</p>
 <p><img alt="Callers use the agent runner, which uses four ports. Harness: ProcessHarness with fixture scripts, a fake, and later Claude Code, Codex and opencode. Environments: TempFolderEnvironments, a fake, and later Sandboxes. Record store: InMemoryRecordStore, a fake, and later SQLite. Clock: SystemClock, real, and FakeClock for tests." src="../diagram-ec2771f80c9ada42.png" width="1922" /></p>
 <p>The adapters are in <code>aim.runner.adapters</code>. The fake harness
-runs fixture scripts as processes (ADR 0018), written from real Claude Code
+runs fixture scripts as processes (<a href="https://github.com/tnek213/aim/blob/6ff995cb9d8361a10c1dd23bcbba3ffa696d439a/dev/adr/0018-fake-harnesses-are-scripts-run-as-a-process.md">ADR 0018</a>), written from real Claude Code
 output kept beside them in <code>fixtures/observed/</code>.</p>
 <p>import-linter checks these rules in <code>check</code>: the runner never imports its
 adapters or the front ends, the front ends use only the runner's interface and
