@@ -1,10 +1,20 @@
 [project]
-name = "aim"
+# The PyPI name "aim" belongs to an unrelated project, so the distribution has its own name.
+# The command and the import package are still aim.
+name = "aim-ai-management"
 version = "0.0.0"
 requires-python = ">=3.13"
 license = "MIT"
 license-files = ["LICENSE"]
-dependencies = []
+dependencies = [
+    "fastapi>=0.165,<0.169",
+    "pydantic>=2.14,<3",
+    "uvicorn>=0.55,<0.59",
+]
+
+[project.scripts]
+aim = "aim.cli:run"
+aim-server = "aim.api:run"
 
 [build-system]
 requires = ["uv_build>=0.14,<0.15"]
@@ -13,6 +23,8 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "basedpyright>=1.40.3",
+    "httpx2>=2.16,<3",
+    "import-linter>=2.17,<3",
     "pytest>=9.2.0",
     "ruff>=0.17.8",
     "ty>=1.5.0",
@@ -22,8 +34,12 @@ dev = [
 [tool.uv]
 required-version = ">=0.14"
 
+[tool.uv.build-backend]
+module-name = "aim"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["tests"]
 
 [tool.ruff]
 line-length = 100
@@ -34,8 +50,15 @@ line-length = 100
 [tool.ruff.lint]
 extend-select = ["ANN"]
 
+[tool.ruff.lint.per-file-ignores]
+# The runner turns any exception into the errored status, which is not an outcome (ADR 0014).
+"src/aim/runner/_run.py" = ["BLE001"]
+# Any error from the runner ends the command as errored, or the event stream with an error event.
+"src/aim/cli/_main.py" = ["BLE001"]
+"src/aim/api/_app.py" = ["BLE001"]
+
 [tool.ty.environment]
-extra-paths = ["typings"]
+extra-paths = ["typings", "tests"]
 
 [tool.ty.rules]
 all = "error"
@@ -44,4 +67,68 @@ all = "error"
 typeCheckingMode = "all"
 include = ["src", "tests", "scripts", "dev/bin"]
 stubPath = "typings"
+extraPaths = ["src", "tests"]
 executionEnvironments = [{ root = "dev/bin", pythonVersion = "3.9" }]
+
+# ADR 0011: the runner never imports an adapter or a front end, and the front ends use only
+# its interface and adapters, never its private modules or each other.
+[tool.importlinter]
+root_package = "aim"
+
+[[tool.importlinter.contracts]]
+name = "The runner never imports its adapters or the front ends"
+type = "forbidden"
+source_modules = [
+    "aim.runner",
+    "aim.runner.ports",
+    "aim.runner._envelope",
+    "aim.runner._environment",
+    "aim.runner._errors",
+    "aim.runner._events",
+    "aim.runner._model",
+    "aim.runner._request",
+    "aim.runner._result",
+    "aim.runner._run",
+    "aim.runner._setups",
+]
+forbidden_modules = [
+    "aim.runner.adapters",
+    "aim.runner.adapters.**",
+    "aim.cli",
+    "aim.cli.**",
+    "aim.api",
+    "aim.api.**",
+]
+# Only the modules listed, since the adapters live inside aim.runner.
+as_packages = false
+# TODO(skeleton): forbid aim.store too once it exists (import-linter refuses a missing module).
+
+[[tool.importlinter.contracts]]
+name = "The front ends use only the runner's interface and adapters"
+type = "forbidden"
+source_modules = ["aim.cli", "aim.api"]
+forbidden_modules = [
+    "aim.runner.ports",
+    "aim.runner._envelope",
+    "aim.runner._environment",
+    "aim.runner._errors",
+    "aim.runner._events",
+    "aim.runner._model",
+    "aim.runner._request",
+    "aim.runner._result",
+    "aim.runner._run",
+    "aim.runner._setups",
+]
+# Importing aim.runner loads its private modules, which is fine: only direct imports count.
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "The front ends are independent"
+type = "independence"
+modules = ["aim.cli", "aim.api"]
+
+[[tool.importlinter.contracts]]
+name = "Adapters never import the front ends"
+type = "forbidden"
+source_modules = ["aim.runner.adapters"]
+forbidden_modules = ["aim.cli", "aim.api"]

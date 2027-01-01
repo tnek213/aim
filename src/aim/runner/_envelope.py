@@ -1,0 +1,81 @@
+"""The envelope the runner wraps around the caller's answer, and the Instructions that explain it
+to the agent (ADR 0002, 0009)."""
+
+from typing import Literal
+
+from pydantic import BaseModel, Field, JsonValue, TypeAdapter, create_model
+
+from aim.runner._model import Model
+from aim.runner._request import Brief, VerifiedBy
+from aim.runner._result import Assumption, Evidence
+
+
+class AgentHandover(Model):
+    """A Handover as the agent writes it. The runner adds the changed files."""
+
+    did: str
+    approach_still_right: bool
+    problems: str
+    next_step: str
+
+
+class Envelope(Model):
+    """What the agent reports back. The answer is checked against the caller's model
+    separately, so this model needs no type parameter."""
+
+    outcome: Literal["done", "needs_input", "gave_up", "start_over"]
+    question: str | None = None
+    handover: AgentHandover | None = None
+    answer: JsonValue = None
+    evidence: list[Evidence] = Field(default_factory=list)
+    assumptions: list[Assumption] = Field(default_factory=list)
+
+
+_JSON_OBJECT: TypeAdapter[dict[str, JsonValue]] = TypeAdapter(dict[str, JsonValue])
+
+
+def envelope_schema(answer_model: type[BaseModel]) -> dict[str, JsonValue]:
+    """The JSON Schema of the envelope, with the caller's answer model in it. Pydantic builds it
+    as one model, so a caller's model named like one of the envelope's parts keeps its own."""
+    typed = create_model("Envelope", __base__=Envelope, answer=(answer_model, None))
+    schema = _JSON_OBJECT.validate_python(typed.model_json_schema())
+    properties = schema["properties"]
+    if isinstance(properties, dict):
+        answer = properties["answer"]
+        if isinstance(answer, dict):
+            # The answer may be null, as when the agent needs input.
+            default = answer.pop("default", None)
+            properties["answer"] = {"anyOf": [answer, {"type": "null"}], "default": default}
+    return schema
+
+
+def _checker(verified_by: VerifiedBy) -> str:
+    return "a human" if verified_by is VerifiedBy.HUMAN else "you"
+
+
+def instructions(brief: Brief) -> str:
+    """The Brief verbatim, with its criteria numbered, inside AIM's own parts."""
+    criteria = "\n".join(
+        f"{number}. {criterion.text} (checked by {_checker(criterion.verified_by)})"
+        for number, criterion in enumerate(brief.acceptance_criteria, start=1)
+    )
+    # TODO(skeleton): the parts for going on from a Handover on a later Attempt (ADR 0009).
+    return f"""# Goal
+
+{brief.goal}
+
+# Acceptance criteria
+
+{criteria}
+
+# How to report back
+
+End with the structured output. Set outcome to done when every criterion is met, with
+evidence for each criterion by its number: how you checked it, by a command, a test or by
+inspection. For a criterion checked by a human, use kind human and say what you prepared and
+what the human should try. If a question has a reasonable answer that is cheap to undo, assume
+it, go on, and list it under assumptions. Set outcome to needs_input only when no safe
+assumption exists, with the question and a handover. Set outcome to gave_up, with a handover,
+when you cannot reach the goal. Set outcome to start_over, with a handover, when the work so far
+leads nowhere and you want a fresh start from the starting point.
+"""
