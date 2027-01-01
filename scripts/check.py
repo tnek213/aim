@@ -32,6 +32,7 @@ CHECKS = [
     Check("format", ["ruff", "format", "--check"], ["ruff", "format"]),
     Check("types (ty)", ["ty", "check"]),
     Check("types (basedpyright)", ["basedpyright"]),
+    Check("imports", ["lint-imports", "--no-cache"]),
     Check("markdown", MARKDOWNLINT, [*MARKDOWNLINT, "--fix"]),
     Check("tests", ["pytest", "--quiet"]),
     Check("docs", ["zensical", "build"]),
