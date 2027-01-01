@@ -1,0 +1,70 @@
+# Publishes the documentation site on GitHub Pages (https://tnek213.github.io/aim/) from the
+# gh-pages branch, and a preview of each pull request's docs under pr-preview/pr-N/ there, linked
+# in a comment on the pull request and removed when it closes. Pages serves a branch rather than an
+# Actions deploy, since an Actions deploy holds one site only and so allows no previews.
+name: Docs
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, reopened, synchronize, closed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# one run at a time writes to gh-pages, and a newer push to a pull request replaces its preview
+concurrency:
+  group: docs-${{ github.event.pull_request.number || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  docs:
+    # a pull request from a fork gets no token that may write to gh-pages
+    if: >-
+      github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: github.event.action != 'closed'
+        with:
+          # the deploy steps push with a token of their own
+          persist-credentials: false
+      # setup-uv publishes no major version tag, only full versions
+      # v10.4.2
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        if: github.event.action != 'closed'
+      # the labels of the diagrams need a font for serif, sans-serif and monospace, and the runner
+      # has none (scripts/docs-site.py)
+      - if: github.event.action != 'closed'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-dejavu-core
+      - if: github.event.action != 'closed'
+        env:
+          REPO: ${{ github.event.repository.name }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          # the path the site is served under, which the page for a missing address needs
+          export AIM_DOCS_PREFIX="/$REPO/${PR:+pr-preview/pr-$PR/}"
+          uv run --locked python scripts/docs-site.py build _site
+          touch _site/.nojekyll
+      # v4.9.0
+      - if: github.event_name != 'pull_request'
+        uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445
+        with:
+          folder: _site
+          branch: gh-pages
+          # the previews of open pull requests stay
+          clean-exclude: pr-preview/
+      # v1.8.2
+      - if: github.event_name == 'pull_request'
+        uses: rossjrw/pr-preview-action@873417d2df72380da1f3978378fb58560bcde976
+        with:
+          source-dir: _site
+          preview-branch: gh-pages
+          umbrella-dir: pr-preview
