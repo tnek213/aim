@@ -24,7 +24,8 @@ the edge. A third-party package without types gets stubs in `typings/`.
 
 Tests use only public interfaces, never a private module or name (ADR 0019).
 Never add an exception, a file in `tests/private/` or its entry in
-`pyproject.toml`, unless the user has approved that exact exception in chat.
+`[tool.aim.private-tests]`, unless the user has approved that exact exception
+in chat.
 Name it in the pull request's title or first line.
 
 ## Decisions

@@ -49,8 +49,8 @@ line-length = 100
 "dev/bin/devtool.py" = "py39"
 
 [tool.ruff.lint]
-# SLF001: code outside a class never reaches its private members (ADR 0019). check also runs
-# PLC2701 for private imports, a preview rule, so preview stays off for every other rule.
+# SLF001 shows a private member used outside its class as you type. check enforces it with
+# scripts/private-parts.py, which no setting or noqa comment can switch off (ADR 0019).
 extend-select = ["ANN", "SLF001"]
 
 [tool.ruff.lint.per-file-ignores]
@@ -59,8 +59,10 @@ extend-select = ["ANN", "SLF001"]
 # Any error from the runner ends the command as errored, or the event stream with an error event.
 "src/aim/cli/_main.py" = ["BLE001"]
 "src/aim/api/_app.py" = ["BLE001"]
-# A test may reach a private part only from tests/private/, one file at a time, each with the
+
+# The only tests that may reach a private part: each a file directly in tests/private/, with the
 # reason and the pull request where the user approved it (ADR 0019).
+[tool.aim.private-tests]
 
 [tool.ty.environment]
 extra-paths = ["typings", "tests"]
