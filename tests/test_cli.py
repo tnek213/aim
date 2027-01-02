@@ -2,7 +2,7 @@
 
 import pytest
 
-from aim.cli import EXIT_DONE, EXIT_ERRORED, main
+from aim.cli import EXIT_DONE, EXIT_ERRORED, EXIT_OTHER_OUTCOME, main
 
 GOAL = ["--goal", 'Create hello.txt containing exactly "hi"']
 
@@ -24,13 +24,13 @@ def test_an_empty_goal_is_refused(capsys: pytest.CaptureFixture[str]) -> None:
     assert "the goal is empty" in capsys.readouterr().err
 
 
-def test_an_error_in_the_runner_exits_as_errored(capsys: pytest.CaptureFixture[str]) -> None:
-    # Awaiting verification is a path not built yet, so the runner errors. Once it is built,
-    # this run ends with another outcome and exits with 1 instead.
+def test_a_human_criterion_ends_awaiting_verification(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
     code = main(["run", *GOAL, "--criterion", "a", "--human-criterion", "b"])
 
-    assert code == EXIT_ERRORED
-    assert "not built yet" in capsys.readouterr().err
+    assert code == EXIT_OTHER_OUTCOME
+    assert "outcome: awaiting_verification" in capsys.readouterr().out
 
 
 def test_setups_lists_the_agent_setups(capsys: pytest.CaptureFixture[str]) -> None:
