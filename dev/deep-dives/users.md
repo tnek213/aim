@@ -17,5 +17,6 @@ and not every point may turn out to matter.
 
 ## Secrets
 
-- Where are an account's credentials kept, and can another user or an admin of
-  the same AIM read them?
+- AIM keeps no credentials, and an account points to the **Harness**'s own
+  login (ADR 0020). On an AIM shared by several users, who may read that
+  login, and where is each user's list of accounts kept?

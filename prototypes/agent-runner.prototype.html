@@ -301,8 +301,12 @@ const AIM = (() => {
       "Budget"
     ],
     "Environment": [
-      "Where an **Agent** works: a folder inside a **Sandbox** on a **Host**, made from an **Environment setup**. Kept separate from the **Agent setup** so any environment can be combined with any agent setup.",
-      "Workspace"
+      "Where an **Agent** works: a folder inside a **Sandbox** on a **Host**, made from an **Environment setup**. It holds the **Workspace** and AIM's own files beside it. Kept separate from the **Agent setup** so any environment can be combined with any agent setup.",
+      ""
+    ],
+    "Workspace": [
+      "The folder in an **Environment** where the **Agent** works. It holds only the work's own files, begun from the **Starting point**, never AIM's own.",
+      "Working folder, work dir"
     ],
     "Environment setup": [
       "One complete choice of **Host**, **Sandbox** and **Starting point**, with how many **Environments** it may hold at once. It gives an operating system, network access and tools, and **Harnesses** are installed in it when needed.",
@@ -317,7 +321,7 @@ const AIM = (() => {
       "Isolation, runtime"
     ],
     "Starting point": [
-      "The files a new **Environment** begins with, such as a copy of a folder. An **Agent** may start over at any time, a few times at most, and then gets a fresh **Environment** from the same starting point.",
+      "The files a new **Workspace** begins with, such as a copy of a folder. An **Agent** may start over at any time, a few times at most, and then gets a fresh **Environment** from the same starting point.",
       "Template, base"
     ],
     "Brief": [
@@ -388,12 +392,8 @@ const AIM = (() => {
   const CHANGED = ["src/login.tsx", "src/validate.ts", "tests/login.test.ts", "docs/login.md"];
 
   const OPEN = {
-    needsInput: "An Agent that asks a human ends the Task run at once, without trying the next Agent setup, since only a human can answer. Should another Agent setup ever get the question first?",
-    limitHandover: "At a Limit the runner asks the Agent for a Handover before it stops it. That uses a little more than the Limit. Is that acceptable, or should the runner stop at a margin below it?",
     headroom: "Each Attempt's Limits are its own Estimate times one headroom factor, and paid extra usage on a subscription counts against the money Limit like API use. Is one factor right for time, tokens, money and Quota, and what should it be?",
-    interrupted: "After a crash of AIM itself nobody gets a result, the record on disk just says interrupted. Who notices, and when?",
     plannerExclude: "The Planner leaves out an API Agent setup whose estimated cost is above a money Limit the Task overrides. Is that the right test for “too expensive”?",
-    margins: "The safety margin and the allowed paid extra usage are set per Account. Should a Task be able to tighten them, for example to keep Quota for more important work?",
     cpDuration: "The critical path uses the Estimate of each Task's first Agent setup. Falling through to a slower one, or waiting for an Environment setup with room, costs time. Should the Executor plan with something more pessimistic?",
     calibration: "Corrections are kept per Account, model and effort, as the average of the old factor and the latest ratio of tokens used to tokens estimated. Is tokens the right measure, and should older Attempts fade out?",
     blocked: "A Task whose dependency did not finish never starts. Should the Executor tell the Planner, so it can plan again?",
@@ -816,7 +816,7 @@ const AIM = (() => {
           say("Executor", "Human", `tells the human ${taskName(task)} stopped at its **Limits** (${r.limitHit}). Nothing that waits for it starts, and the **Handover** is kept for later`);
           return false;
         }
-        if (r.outcome === "interrupted") { note("The **Executor** dies with the AIM process, so nothing more starts.", "interrupted"); return "dead"; }
+        if (r.outcome === "interrupted") { note("The **Executor** dies with the AIM process, so nothing more starts."); return "dead"; }
         if (r.outcome === "cancelled") { say("Executor", "Human", `reports that ${taskName(task)} was cancelled`); return false; }
         say("Executor", "Human", `reports that ${taskName(task)} is not done (${r.outcome}). No outcome dooms a **Task**: the **Planner** can use the record of every **Attempt** to plan it again`);
         return false;
@@ -844,7 +844,7 @@ const AIM = (() => {
       if (ctx.resume) detail.push(`resume handle ${ctx.resume.handle} (${lab(byId(ctx.resume.setupId))})`);
       say("Executor", "Agent runner", "starts a **Task run**", "call", detail);
       if (!toldComponents) { note("The **Executor** and the agent runner are **Components**: each uses the other only through its interface."); toldComponents = true; }
-      say("Agent runner", "Disk", "creates the on-disk record of the **Task run**, and keeps the before-state of the **Environment** so it can list changed files and give fresh copies");
+      say("Agent runner", "Disk", "creates the on-disk record of the **Task run**, and keeps the before-state of the **Workspace** so it can list changed files and give fresh copies");
       const liveNow = w.setups.filter((s) => s.liveRun);
       say("Agent runner", "Harness adapter", "asks for the **Agent setups** available right now");
       say("Harness adapter", "Agent runner", `returns ${liveNow.length} live **Agent setups**`, "ret");
@@ -910,7 +910,6 @@ const AIM = (() => {
           }
           if (a.known === "estimated") note("This **Quota** is an estimate, made in the **Harness** adapter from earlier **Task runs**. It cannot see other work spending the **Account**.");
           st.readOnce = true;
-          openUsed.add("margins");
           let fit = fitCheck(a, s, est, cur, st.extra);
           say("Agent runner", "Agent runner", `checks the **Estimate** against the **Quota**: ${fit.text}`);
           if (!fit.fits) {
@@ -959,10 +958,10 @@ const AIM = (() => {
           say("Harness adapter", "Agent", `resumes the ${s.harness} session headless. The **Agent** still has its context, so it needs no **Handover**`);
         } else {
           const from = continuing
-            ? ((prev && prev.didWork ? prev.handover : ctx.handover) ? "the **Handover** and the changed files" : "the transcript of the failed **Attempt** and the changed files (there is no **Handover**)")
+            ? ((prev && prev.didWork ? prev.handover : ctx.handover) ? "the **Handover** and the changed files" : "the transcript of the failed **Attempt**, put beside the **Workspace**, and the changed files (there is no **Handover**)")
             : null;
           say("Agent runner", "Harness adapter",
-            `starts an **Agent** with this **Agent setup** in **Environment** ${curEnv}, with the **Instructions**${continuing ? `. They add: read ${from} critically, weigh them rather than follow them, inspect the **Environment**, and go on or start over` : ""}`);
+            `starts an **Agent** with this **Agent setup** in the **Workspace** of **Environment** ${curEnv}, with the **Instructions**${continuing ? `. They add: read ${from} critically, weigh them rather than follow them, inspect the **Environment**, and go on or start over` : ""}`);
           say("Harness adapter", "Agent", `runs the ${s.harness} CLI headless in ${curEnv}. The **Provider** ${a.provider} serves ${s.model} at ${s.effort} effort, through the **Account** ${a.name} with the ${kindText(a)} **Account kind**`);
           if (continuing && startOvers > 0) {
             say("Agent", "Agent runner", "after inspecting the **Environment**, asks to start over: the earlier work is not worth keeping", "ret");
@@ -1008,17 +1007,25 @@ const AIM = (() => {
           say("Agent", "Agent", `works in ${curEnv}`);
           tick(half.min); spend(a, half); sumUsage(used, half);
           if (sc.interrupt.kind === "process") {
-            note("The AIM process dies while the **Agent** works. The **Agent** dies with it.", "interrupted");
-            note("When AIM starts again, the record on disk shows this **Task run** as interrupted, with each **Attempt**'s transcript, enough to write a **Handover**. Nothing resumes on its own.");
+            note("The AIM process dies while the **Agent** works. The **Agent** dies with it, so it spends no more **Quota** unseen.");
+            note("The record on disk stops getting its heartbeat. When an agent runner starts again, in any process, it finds the stale heartbeat and marks this **Task run** interrupted, with each **Attempt**'s transcript, and the CLI and the REST server list it. Nothing resumes on its own.");
             at.status = "interrupted"; at.why = "the AIM process died";
             return { title: runTitle, outcome: "interrupted", attempts, answer: null, handover: null, resumeHandle: null, finalEnv: curEnv, used: usageText(used), lastHarness };
           }
           say("Executor", "Agent runner", "cancels the **Task run**");
-          say("Agent runner", "Agent", "stops the **Agent** and keeps what it did so far in the **Environment**");
+          let cancelHandover = null;
+          if (w.harnesses[s.harness].resume) {
+            say("Agent runner", "Harness adapter", "stops the **Agent** and resumes its session with a request for a **Handover** only, within the wrap-up reserve of its **Limits**");
+            cancelHandover = handoverText(s, "Finish the remaining steps listed in the transcript.");
+            say("Agent", "Agent runner", `returns the **Handover**: “${cancelHandover}”`, "ret");
+          } else {
+            say("Agent runner", "Agent", `stops the **Agent**. The ${s.harness} **Harness** cannot resume a session, so there is no **Handover**`);
+          }
+          say("Agent runner", "Agent runner", `keeps what the **Agent** did so far in ${curEnv}`);
           say("Agent runner", "Disk", "records the **Attempt** as cancelled");
           at.status = "cancelled"; at.why = "the caller cancelled";
           say("Agent runner", "Executor", "the cancelled call ends with outcome cancelled", "ret");
-          return { title: runTitle, outcome: "cancelled", attempts, answer: null, handover: null, resumeHandle: null, finalEnv: curEnv, used: usageText(used), lastHarness };
+          return { title: runTitle, outcome: "cancelled", attempts, answer: null, handover: cancelHandover, resumeHandle: null, finalEnv: curEnv, used: usageText(used), lastHarness };
         }
 
         // The real Quota can run out partway, whatever the runner read or estimated.
@@ -1067,11 +1074,16 @@ const AIM = (() => {
           limitHit = `${worst[0]}: ${worst[2]} needed`;
           say("Agent", "Agent", `works in ${curEnv}`);
           tick(u.min); spend(a, u); sumUsage(used, u);
-          say("Agent runner", "Agent", `the **Attempt** reaches a **Limit** (${worst[0]}, ${limitsText(L)}). The runner asks the **Agent** for a **Handover**, then stops it`);
-          handover = handoverText(s, "Finish the remaining steps listed in the transcript.");
-          say("Agent", "Agent runner", `returns the **Handover**: “${handover}”`, "ret");
-          say("Agent runner", "Agent runner", `adds the changed files to the **Handover**: ${changed}`);
-          openUsed.add("limitHandover");
+          say("Agent runner", "Agent", `the **Attempt** reaches its **Limits** less the wrap-up reserve (${worst[0]}, ${limitsText(L)}). The runner stops the **Agent**`);
+          if (w.harnesses[s.harness].resume) {
+            say("Agent runner", "Harness adapter", "resumes the session with a request for a **Handover** only, within the reserve. At the **Limit** itself it would kill the **Agent**");
+            handover = handoverText(s, "Finish the remaining steps listed in the transcript.");
+            say("Agent", "Agent runner", `returns the **Handover**: “${handover}”`, "ret");
+            say("Agent runner", "Agent runner", `adds the changed files to the **Handover**: ${changed}`);
+          } else {
+            handover = null;
+            note(`The ${s.harness} **Harness** cannot resume a session, so there is no **Handover**. The next **Agent** gets the transcript, beside its **Workspace**.`);
+          }
           at.status = "limit reached"; at.why = limitHit; at.usage = usageText(u);
           say("Agent runner", "Disk", "records the **Attempt**: status, transcript and cost");
           lastLimitResume = w.harnesses[s.harness].resume ? { handle: `session-${task.id}-${ctx.runNo}-${n}`, setupId: s.id } : null;
@@ -1163,7 +1175,7 @@ const AIM = (() => {
           say("Agent runner", "Agent runner", `adds the changed files to the **Handover**: ${changed}`);
           at.status = "needs input"; at.why = "a judgement call a human must make"; at.message = question;
           say("Agent runner", "Disk", "records the **Attempt**: status, final message, transcript and cost");
-          note("Only a human can answer, so the runner does not try the next **Agent setup**.", "needsInput");
+          note("Only a human can answer, so the runner does not try the next **Agent setup**.");
           outcome = "needs input";
           resumeHandle = w.harnesses[s.harness].resume ? { handle: `session-${task.id}-${ctx.runNo}-${n}`, setupId: s.id } : null;
           break;

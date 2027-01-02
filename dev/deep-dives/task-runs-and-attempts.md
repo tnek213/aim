@@ -35,3 +35,13 @@ and a follow-up **Task run** carries them (ADR 0015).
   feedback only, or the earlier answer and **Evidence** too?
 - Work that waits for a verdict does not stop what depends on it (ADR 0013).
   When a rejection changes that work, who tells the tasks built on it?
+
+## Left out when the runner was completed
+
+- Corrections of **Estimates** keep one factor for each **Account**, model and
+  effort, from tokens alone. Should older **Attempts** fade out, and is tokens
+  the right measure?
+- The wrap-up reserve is one share of every limit (ADR 0022). Does one share
+  suit time, money, tokens and **Quota** alike?
+- A **Task** cannot tighten an account's safety margin or its paid extra
+  usage. Should it, to keep **Quota** for more important work?

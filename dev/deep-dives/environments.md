@@ -41,3 +41,6 @@ full.
   an environment setup already have them?
 - How does AIM enter a nested **Sandbox**, such as a container in a virtual
   machine on another **Host**?
+- AIM's own files sit beside the **Workspace** in the **Environment** (ADR
+  0024). Inside a **Sandbox**, how does the agent read them without reaching
+  the rest of the host?

@@ -18,5 +18,7 @@ list, and not every point may turn out to matter.
 
 ## When AIM itself stops
 
-- After a crash of AIM, the record on disk says a **Task run** was
-  interrupted. Who notices, and how does the **Plan** go on?
+- After a crash of AIM, the next agent runner to start marks the **Task run**
+  interrupted from its stale heartbeat, and the front ends list it (ADR 0023).
+  How does the **Plan** go on, and does the **Executor** start its follow-up
+  by itself?

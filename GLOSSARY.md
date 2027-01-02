@@ -112,9 +112,14 @@ _Avoid_: Budget
 
 **Environment**:
 Where an **Agent** works: a folder inside a **Sandbox** on a **Host**, made
-from an **Environment setup**. Kept separate from the **Agent setup** so any
-environment can be combined with any agent setup.
-_Avoid_: Workspace
+from an **Environment setup**. It holds the **Workspace** and AIM's own files
+beside it. Kept separate from the **Agent setup** so any environment can be
+combined with any agent setup.
+
+**Workspace**:
+The folder in an **Environment** where the **Agent** works. It holds only the
+work's own files, begun from the **Starting point**, never AIM's own.
+_Avoid_: Working folder, work dir
 
 **Environment setup**:
 One complete choice of **Host**, **Sandbox** and **Starting point**, with how
@@ -136,7 +141,7 @@ each is entered through what it runs in.
 _Avoid_: Isolation, runtime
 
 **Starting point**:
-The files a new **Environment** begins with, such as a copy of a folder. An
+The files a new **Workspace** begins with, such as a copy of a folder. An
 **Agent** may start over at any time, a few times at most, and then gets a
 fresh **Environment** from the same starting point.
 _Avoid_: Template, base
