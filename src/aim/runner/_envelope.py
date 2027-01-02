@@ -1,13 +1,14 @@
 """The envelope the runner wraps around the caller's answer, and the Instructions that explain it
 to the agent (ADR 0002, 0009)."""
 
+from pathlib import PurePosixPath
 from typing import Literal
 
 from pydantic import BaseModel, Field, JsonValue, TypeAdapter, create_model
 
 from aim.runner._model import Model
 from aim.runner._request import Brief, VerifiedBy
-from aim.runner._result import Assumption, Evidence
+from aim.runner._result import Assumption, Evidence, Handover
 
 
 class AgentHandover(Model):
@@ -17,6 +18,15 @@ class AgentHandover(Model):
     approach_still_right: bool
     problems: str
     next_step: str
+
+    def with_changed_files(self, changed_files: list[PurePosixPath]) -> Handover:
+        return Handover(
+            did=self.did,
+            approach_still_right=self.approach_still_right,
+            problems=self.problems,
+            next_step=self.next_step,
+            changed_files=changed_files,
+        )
 
 
 class Envelope(Model):

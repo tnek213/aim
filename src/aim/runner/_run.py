@@ -402,28 +402,25 @@ class _Drive[T: BaseModel]:
         if not isinstance(ended, CouldNotStart):
             await ports.harness.learn_from_attempt(attempt.agent_setup, attempt.estimate, usage)
         if fall.handover is not None:
-            given = fall.handover
-            self.handover = Handover(
-                did=given.did,
-                approach_still_right=given.approach_still_right,
-                problems=given.problems,
-                next_step=given.next_step,
-                changed_files=changed_files,
-            )
+            self.handover = fall.handover.with_changed_files(changed_files)
         final_message = ended.final_message if isinstance(ended, Finished) else None
-        over = attempt.model_copy(
-            update={
-                "status": fall.status,
-                "reason": fall.reason,
-                "final_message": final_message,
-                "usage": usage,
-                "changed_files": changed_files,
-            }
+        await self.record_ended(
+            attempt.model_copy(
+                update={
+                    "status": fall.status,
+                    "reason": fall.reason,
+                    "final_message": final_message,
+                    "usage": usage,
+                    "changed_files": changed_files,
+                }
+            )
         )
-        self.attempt = over
-        self.attempts.append(over)
-        await ports.records.write_attempt(self.id, over)
-        await self.emit(lambda stamp: AttemptEnded(**stamp, attempt=over))
+
+    async def record_ended(self, attempt: Attempt) -> None:
+        self.attempt = attempt
+        self.attempts.append(attempt)
+        await self.ports.records.write_attempt(self.id, attempt)
+        await self.emit(lambda stamp: AttemptEnded(**stamp, attempt=attempt))
 
     async def no_setup_left(self) -> TaskRunResult[T]:
         """Ends with the outcome that names the cheapest way on (ADR 0017)."""
@@ -483,10 +480,7 @@ class _Drive[T: BaseModel]:
                 "changed_files": changed_files,
             }
         )
-        self.attempt = done
-        self.attempts.append(done)
-        await ports.records.write_attempt(self.id, done)
-        await self.emit(lambda stamp: AttemptEnded(**stamp, attempt=done))
+        await self.record_ended(done)
         done_model = cast(type[Done[T]], Done.__class_getitem__(request.output_schema))
         result = done_model(
             task_run_id=self.id,
@@ -524,9 +518,9 @@ def _read_exit(ended: HarnessExit) -> Finished:
             raise _FallThrough(AttemptStatus.UNAVAILABLE, f"the harness could not start: {reason}")
         case Crashed(exit_code=exit_code, stderr_tail=stderr_tail):
             tail = stderr_tail.strip().splitlines()
-            said = f": {tail[-1]}" if tail else ""
+            last_line = f": {tail[-1]}" if tail else ""
             raise _FallThrough(
-                AttemptStatus.FAILED, f"the agent crashed with exit code {exit_code}{said}"
+                AttemptStatus.FAILED, f"the agent crashed with exit code {exit_code}{last_line}"
             )
         case Finished() as finished:
             return finished
