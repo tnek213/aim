@@ -56,4 +56,5 @@ def test_criteria_for_a_human_await_verification(rig_for: RigFor) -> None:
     assert isinstance(result, AwaitingVerification)
     assert result.answer.summary
     assert [e.kind for e in result.evidence] == [EvidenceKind.COMMAND, EvidenceKind.HUMAN]
+    assert result.assumptions == []
     assert [a.status for a in result.attempts] == [AttemptStatus.DONE]

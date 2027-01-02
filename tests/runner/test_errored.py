@@ -12,7 +12,8 @@ from aim.runner.adapters.process_harness import FAKE_SETUP, ProcessHarness, fixt
 
 
 def test_an_error_shows_in_status_result_and_events(rig_for: RigFor) -> None:
-    # Starting over is a path not built yet, so the runner errors.
+    # Starting over is a path not built yet, so the runner errors. Once it is built, pick
+    # another path not built.
     rig = rig_for([(FAKE_SETUP, "start_over")])
 
     async def scenario() -> None:

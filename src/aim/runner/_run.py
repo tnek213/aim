@@ -310,12 +310,10 @@ class _Drive[T: BaseModel]:
             envelope = self.read_envelope(finished)
             answer = self.read_answer(envelope)
         except _FallThrough as fall:
-            _ = await self.end_attempt(
-                attempt, fall.status, fall.reason, fall.handover, usage, ended
-            )
+            _ = await self.end_attempt(attempt, fall, usage, ended)
             return None
-        except _NeedsInput as asked:
-            return await self.needs_input(attempt, asked, usage, ended)
+        except _NeedsInput as need:
+            return await self.end_needing_input(attempt, need, usage, ended)
         return await self.finish(attempt, usage, finished, envelope, answer)
 
     async def start_attempt(
@@ -408,13 +406,7 @@ class _Drive[T: BaseModel]:
         return answer
 
     async def end_attempt(
-        self,
-        attempt: Attempt,
-        status: AttemptStatus,
-        reason: str,
-        agent_handover: AgentHandover | None,
-        usage: Usage,
-        ended: HarnessExit,
+        self, attempt: Attempt, fall: _FallThrough, usage: Usage, ended: HarnessExit
     ) -> Handover | None:
         """Records an Attempt that ended without an answer. Returns its Handover, if it left
         one, with the changed files the runner listed."""
@@ -423,15 +415,15 @@ class _Drive[T: BaseModel]:
         if not isinstance(ended, CouldNotStart):
             await ports.harness.learn_from_attempt(attempt.agent_setup, attempt.estimate, usage)
         handover = None
-        if agent_handover is not None:
-            handover = agent_handover.with_changed_files(changed_files)
+        if fall.handover is not None:
+            handover = fall.handover.with_changed_files(changed_files)
             self.handover = handover
         final_message = ended.final_message if isinstance(ended, Finished) else None
         await self.record_ended(
             attempt.model_copy(
                 update={
-                    "status": status,
-                    "reason": reason,
+                    "status": fall.status,
+                    "reason": fall.reason,
                     "final_message": final_message,
                     "usage": usage,
                     "changed_files": changed_files,
@@ -440,24 +432,18 @@ class _Drive[T: BaseModel]:
         )
         return handover
 
-    async def needs_input(
-        self, attempt: Attempt, asked: _NeedsInput, usage: Usage, ended: HarnessExit
+    async def end_needing_input(
+        self, attempt: Attempt, need: _NeedsInput, usage: Usage, ended: HarnessExit
     ) -> TaskRunResult[T]:
         """Ends the Task run at once with the Agent's question (ADR 0021)."""
-        handover = await self.end_attempt(
-            attempt,
-            AttemptStatus.NEEDS_INPUT,
-            "the agent needs input",
-            asked.handover,
-            usage,
-            ended,
-        )
+        ended_as = _FallThrough(AttemptStatus.NEEDS_INPUT, "the agent needs input", need.handover)
+        handover = await self.end_attempt(attempt, ended_as, usage, ended)
         result = NeedsInput(
             task_run_id=self.id,
             attempts=self.attempts,
             resume_handle=attempt.resume_handle,
             environment=self.request.environment,
-            question=asked.question,
+            question=need.question,
             handover=handover,
         )
         return await self.end_task_run(result)
