@@ -63,13 +63,50 @@ def _checker(verified_by: VerifiedBy) -> str:
     return "a human" if verified_by is VerifiedBy.HUMAN else "you"
 
 
-def instructions(brief: Brief) -> str:
-    """The Brief verbatim, with its criteria numbered, inside AIM's own parts."""
+_INSPECT = (
+    "Inspect the environment first to see where the work stands. Then go on from it, or set "
+    "outcome to start_over for a fresh start from the starting point."
+)
+
+
+def _going_on(earlier: Handover | None) -> str:
+    """AIM's part on going on from an earlier Attempt (ADR 0009)."""
+    if earlier is None:
+        return f"""# Going on from an earlier attempt
+
+An earlier attempt worked on this goal before you and left no handover. {_INSPECT}
+
+"""
+    changed = "\n".join(f"- {path}" for path in earlier.changed_files) or "none"
+    still_right = "yes" if earlier.approach_still_right else "no"
+    return f"""# Going on from an earlier attempt
+
+An earlier attempt worked on this goal before you and left the handover below. Weigh it rather
+than follow it: it may be wrong. {_INSPECT}
+
+What it did and why: {earlier.did}
+
+Its approach still looked right to it: {still_right}
+
+Problems it had: {earlier.problems}
+
+The next step it suggested: {earlier.next_step}
+
+Files it changed:
+
+{changed}
+
+"""
+
+
+def instructions(brief: Brief, earlier: Handover | None = None, *, later: bool = False) -> str:
+    """The Brief verbatim, with its criteria numbered, inside AIM's own parts. A later Attempt
+    also gets the part on going on, with the earlier Attempt's Handover if it left one."""
     criteria = "\n".join(
         f"{number}. {criterion.text} (checked by {_checker(criterion.verified_by)})"
         for number, criterion in enumerate(brief.acceptance_criteria, start=1)
     )
-    # TODO(skeleton): the parts for going on from a Handover on a later Attempt (ADR 0009).
+    going_on = _going_on(earlier) if later else ""
     return f"""# Goal
 
 {brief.goal}
@@ -78,7 +115,7 @@ def instructions(brief: Brief) -> str:
 
 {criteria}
 
-# How to report back
+{going_on}# How to report back
 
 End with the structured output. Set outcome to done when every criterion is met, with
 evidence for each criterion by its number: how you checked it, by a command, a test or by
