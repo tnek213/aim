@@ -1,6 +1,8 @@
 # Limits are per attempt and done needs evidence
 
-When a task run ends as limit reached is replaced by ADR 0017.
+When a task run ends as limit reached is replaced by ADR 0017. How the
+handover at a limit is paid for is in ADR 0022, and where the transcript goes
+for the next agent in ADR 0024.
 
 **Limits** belong to each **Attempt**, not to the whole **Task run**. The
 **Planner** sets them from that attempt's own **Estimate** times the headroom

@@ -5,7 +5,7 @@ ADR 0007, and work is planned from tickets, see ADR 0008. Limits are per
 attempt, and the outcomes also include cancelled and interrupted, see ADR
 0010. A handover is optional on every outcome but done, since an attempt that
 crashes or is cancelled may leave none, see ADR 0010. ADRs 0016 and 0017 add
-outcomes.
+outcomes. How an interrupted task run is found is in ADR 0023.
 
 The agent runner is AIM's central component. Its job is to get a **Task run**
 done. Planning, workflows, version control and the user interfaces live

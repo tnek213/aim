@@ -1,6 +1,7 @@
 # Ports and adapters around each component
 
-The fake harnesses run fixtures as processes, see ADR 0018.
+The fake harnesses run fixtures as processes, see ADR 0018. The fakes live
+under `tests/fakes/`, see ADR 0025.
 
 AIM follows ports and adapters (hexagonal architecture), kept light. Each
 component, such as the agent runner, owns the ports it needs as
