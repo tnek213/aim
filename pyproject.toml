@@ -49,7 +49,9 @@ line-length = 100
 "dev/bin/devtool.py" = "py39"
 
 [tool.ruff.lint]
-extend-select = ["ANN"]
+# SLF001 shows a private member used outside its class as you type. check enforces it with
+# scripts/private-parts.py, which no setting or noqa comment can switch off (ADR 0019).
+extend-select = ["ANN", "SLF001"]
 
 [tool.ruff.lint.per-file-ignores]
 # The runner turns any exception into the errored status, which is not an outcome (ADR 0014).
@@ -57,6 +59,10 @@ extend-select = ["ANN"]
 # Any error from the runner ends the command as errored, or the event stream with an error event.
 "src/aim/cli/_main.py" = ["BLE001"]
 "src/aim/api/_app.py" = ["BLE001"]
+
+# The only tests that may reach a private part: each a file directly in tests/private/, with the
+# reason and the pull request where the user approved it (ADR 0019).
+[tool.aim.private-tests]
 
 [tool.ty.environment]
 extra-paths = ["typings", "tests"]

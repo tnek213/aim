@@ -29,6 +29,7 @@ class Check:
 CHECKS = [
     Check("lock", ["uv", "lock", "--check"], ["uv", "lock"]),
     Check("lint", ["ruff", "check"], ["ruff", "check", "--fix"]),
+    Check("private parts", ["python", "scripts/private-parts.py"]),
     Check("format", ["ruff", "format", "--check"], ["ruff", "format"]),
     Check("types (ty)", ["ty", "check"]),
     Check("types (basedpyright)", ["basedpyright"]),

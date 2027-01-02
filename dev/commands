@@ -7,3 +7,4 @@ pytest
 basedpyright
 check
 docs-site
+private-parts
