@@ -219,8 +219,8 @@ class _Drive[T: BaseModel]:
         self.attempt: Attempt | None = None
         self.attempts: list[Attempt] = []
         self.handover: Handover | None = None
-        # The Handover of the last Attempt that ended, or None if it left none.
-        self.last_handover: Handover | None = None
+        self.ran_before: bool = False
+        self.handover_to_weigh: Handover | None = None
 
     async def emit(self, make: Callable[[_Stamp], TaskRunEvent]) -> None:
         await self.feed.emit(self.ports.clock.now(), make)
@@ -298,7 +298,7 @@ class _Drive[T: BaseModel]:
         session = self.ports.harness.start(
             planned.agent_setup,
             request.environment,
-            instructions(request.brief, self.last_handover, later=number > 1),
+            instructions(request.brief, self.handover_to_weigh, later=self.ran_before),
             envelope_schema(request.output_schema),
             handle.session_id,
         )
@@ -420,7 +420,9 @@ class _Drive[T: BaseModel]:
         if fall.handover is not None:
             handover = fall.handover.with_changed_files(changed_files)
             self.handover = handover
-        self.last_handover = handover
+        if not isinstance(ended, CouldNotStart):
+            self.ran_before = True
+            self.handover_to_weigh = handover
         final_message = ended.final_message if isinstance(ended, Finished) else None
         await self.record_ended(
             attempt.model_copy(

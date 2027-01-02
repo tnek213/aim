@@ -42,7 +42,7 @@ def test_an_attempt_after_a_handover_is_told_to_weigh_it(rig_for: RigFor) -> Non
     assert "Wrote hello.txt with printf and checked its bytes with od." in read
     assert "Check the file again and report done." in read
     assert "- hello.txt" in read
-    assert "weigh" in read.lower()
+    assert "weigh it rather than follow it" in read.lower()
     assert "inspect" in read.lower()
 
 
@@ -53,3 +53,23 @@ def test_an_attempt_after_no_handover_is_told_there_is_none(rig_for: RigFor) -> 
     assert CRITERION in read
     assert "left no handover" in read
     assert "inspect" in read.lower()
+
+
+def test_a_setup_that_could_not_start_is_no_earlier_attempt(rig_for: RigFor) -> None:
+    read = instructions_read(rig_for, (FAKE_SETUP, "bad_model"), (OTHER_SETUP, "echo_instructions"))
+
+    assert GOAL in read
+    assert "earlier attempt" not in read.lower()
+
+
+def test_a_setup_that_could_not_start_keeps_the_handover_before_it(rig_for: RigFor) -> None:
+    third = AgentSetup(harness="fake", account_id="local", model="third-model", effort=None)
+
+    read = instructions_read(
+        rig_for,
+        (FAKE_SETUP, "gave_up"),
+        (OTHER_SETUP, "bad_model"),
+        (third, "echo_instructions"),
+    )
+
+    assert "Check the file again and report done." in read

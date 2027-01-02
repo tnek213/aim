@@ -81,8 +81,8 @@ An earlier attempt worked on this goal before you and left no handover. {_INSPEC
     still_right = "yes" if earlier.approach_still_right else "no"
     return f"""# Going on from an earlier attempt
 
-An earlier attempt worked on this goal before you and left the handover below. Weigh it rather
-than follow it: it may be wrong. {_INSPECT}
+An earlier attempt worked on this goal before you and left the handover below.
+Weigh it rather than follow it: it may be wrong. {_INSPECT}
 
 What it did and why: {earlier.did}
 
