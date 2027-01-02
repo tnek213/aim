@@ -101,3 +101,27 @@ stale owner, then starting a runner.
 Each real harness adapter is tested in `check` against a stub executable that
 replays recorded output (ADR 0026). Tests against the real harnesses have
 their own marker and command, and are run by hand.
+
+## Held back
+
+Some steps build less than the full thing on purpose. The step that builds one
+leaves a `TODO(later)` comment at the spot where the fuller version goes,
+naming what is held back, so a search for `TODO(later)` finds them all.
+`TODO(skeleton)` is different: every one of those goes before this effort is
+done.
+
+- Environments are local folders, with no **Sandbox**. Its marker is already
+  on `EnvironmentRef`.
+- Step 4: one wrap-up reserve for every kind of limit (ADR 0022), at the
+  reserve.
+- Step 4: front ends take **Limits** as options until the **Planner** sets
+  them with headroom, at those options.
+- Step 5: the safety margin and paid extra usage are set per **Account** only,
+  and nothing coordinates several task runs that spend one account at once, at
+  the quota check.
+- Step 5: corrections of **Estimates** use tokens only and never fade out, in
+  the correction.
+- Step 6: a missing **Harness** makes its agent setups unavailable and is never
+  installed, where the adapter lists what is available.
+- Step 7: accounts come from a local config file, not from each **User**, where
+  the front ends read them.
