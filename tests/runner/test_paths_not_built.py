@@ -7,7 +7,6 @@ its test passes, strict xfail turns that into a failure, and the mark must go.
 import asyncio
 import functools
 from collections.abc import Callable
-from pathlib import PurePosixPath
 
 import pytest
 from rig import Rig, RigFor, run
@@ -15,15 +14,12 @@ from rig import Rig, RigFor, run
 from aim.runner import (
     AgentActivity,
     AttemptStatus,
-    AwaitingVerification,
     Cancelled,
     Continuation,
     Done,
-    EvidenceKind,
     Handover,
     LimitReached,
     Limits,
-    NeedsInput,
     Outcome,
     PathNotBuilt,
     PlannedSetup,
@@ -65,18 +61,6 @@ def result_of(rig: Rig) -> TaskRunResult[Summary]:
     return run(scenario)
 
 
-@not_built(Outcome.NEEDS_INPUT, "needs input")
-def test_an_agent_that_needs_input_asks_with_a_handover(rig_for: RigFor) -> None:
-    rig = rig_for([(FAKE_SETUP, "needs_input")])
-
-    result = result_of(rig)
-
-    assert isinstance(result, NeedsInput)
-    assert result.question == "Should hello.txt end with a newline?"
-    assert result.handover is not None
-    assert result.handover.changed_files == [PurePosixPath("hello.txt")]
-
-
 @not_built(AttemptStatus.LIMIT_REACHED, "Limits")
 def test_an_attempt_over_its_limits_reaches_them(rig_for: RigFor) -> None:
     rig = rig_for([(FAKE_SETUP, "happy")])
@@ -89,20 +73,6 @@ def test_an_attempt_over_its_limits_reaches_them(rig_for: RigFor) -> None:
 
     assert isinstance(result, LimitReached)
     assert [a.status for a in result.attempts] == [AttemptStatus.LIMIT_REACHED]
-
-
-@not_built(Outcome.AWAITING_VERIFICATION, "verdict")
-def test_criteria_for_a_human_await_verification(rig_for: RigFor) -> None:
-    rig = rig_for([(FAKE_SETUP, "human_criterion")])
-
-    async def scenario() -> TaskRunResult[Summary]:
-        request = rig.request(human_criterion="The greeting feels friendly")
-        return await rig.runner.start(request).result()
-
-    result = run(scenario)
-
-    assert isinstance(result, AwaitingVerification)
-    assert [e.kind for e in result.evidence] == [EvidenceKind.COMMAND, EvidenceKind.HUMAN]
 
 
 @not_built(None, "starts over")

@@ -30,6 +30,7 @@ from aim.runner._request import Brief, PlannedSetup, TaskRunRequest, VerifiedBy
 from aim.runner._result import (
     Attempt,
     AttemptStatus,
+    AwaitingVerification,
     Done,
     Evidence,
     EvidenceKind,
@@ -37,6 +38,7 @@ from aim.runner._result import (
     GaveUp,
     Handover,
     LimitReached,
+    NeedsInput,
     Outcome,
     TaskRunId,
     TaskRunResult,
@@ -196,6 +198,16 @@ class _FallThrough(Exception):
         self.handover: AgentHandover | None = handover
 
 
+class _NeedsInput(Exception):
+    """An Agent that needs input: the Task run ends at once and the remaining Agent setups get
+    no Attempt (ADR 0021)."""
+
+    def __init__(self, question: str, handover: AgentHandover | None) -> None:
+        super().__init__(question)
+        self.question: str = question
+        self.handover: AgentHandover | None = handover
+
+
 class _Drive[T: BaseModel]:
     """One Task run, from start to result."""
 
@@ -298,8 +310,12 @@ class _Drive[T: BaseModel]:
             envelope = self.read_envelope(finished)
             answer = self.read_answer(envelope)
         except _FallThrough as fall:
-            await self.end_attempt(attempt, fall, usage, ended)
+            _ = await self.end_attempt(
+                attempt, fall.status, fall.reason, fall.handover, usage, ended
+            )
             return None
+        except _NeedsInput as asked:
+            return await self.needs_input(attempt, asked, usage, ended)
         return await self.finish(attempt, usage, finished, envelope, answer)
 
     async def start_attempt(
@@ -365,7 +381,11 @@ class _Drive[T: BaseModel]:
             ) from error
         match envelope.outcome:
             case "needs_input":
-                raise PathNotBuilt(Outcome.NEEDS_INPUT, "ADR 0002", "an agent that needs input")
+                if envelope.question is None:
+                    raise _FallThrough(
+                        AttemptStatus.FAILED, "the agent needs input but asked no question"
+                    )
+                raise _NeedsInput(envelope.question, envelope.handover)
             case "gave_up":
                 raise _FallThrough(AttemptStatus.GAVE_UP, "the agent gave up", envelope.handover)
             case "start_over":
@@ -385,36 +405,67 @@ class _Drive[T: BaseModel]:
                 f"the answer does not match its model ({error.error_count()} errors)",
             ) from error
         _check_evidence(request.brief, envelope.evidence)
-        if any(c.verified_by is VerifiedBy.HUMAN for c in request.brief.acceptance_criteria):
-            raise PathNotBuilt(
-                Outcome.AWAITING_VERIFICATION,
-                "ADR 0016",
-                "criteria marked for a human wait for a verdict",
-            )
         return answer
 
     async def end_attempt(
-        self, attempt: Attempt, fall: _FallThrough, usage: Usage, ended: HarnessExit
-    ) -> None:
-        """Records an Attempt that fell through, with its Handover if it left one."""
+        self,
+        attempt: Attempt,
+        status: AttemptStatus,
+        reason: str,
+        agent_handover: AgentHandover | None,
+        usage: Usage,
+        ended: HarnessExit,
+    ) -> Handover | None:
+        """Records an Attempt that ended without an answer. Returns its Handover, if it left
+        one, with the changed files the runner listed."""
         ports = self.ports
         changed_files = await ports.environments.changed_files(self.request.environment)
         if not isinstance(ended, CouldNotStart):
             await ports.harness.learn_from_attempt(attempt.agent_setup, attempt.estimate, usage)
-        if fall.handover is not None:
-            self.handover = fall.handover.with_changed_files(changed_files)
+        handover = None
+        if agent_handover is not None:
+            handover = agent_handover.with_changed_files(changed_files)
+            self.handover = handover
         final_message = ended.final_message if isinstance(ended, Finished) else None
         await self.record_ended(
             attempt.model_copy(
                 update={
-                    "status": fall.status,
-                    "reason": fall.reason,
+                    "status": status,
+                    "reason": reason,
                     "final_message": final_message,
                     "usage": usage,
                     "changed_files": changed_files,
                 }
             )
         )
+        return handover
+
+    async def needs_input(
+        self, attempt: Attempt, asked: _NeedsInput, usage: Usage, ended: HarnessExit
+    ) -> TaskRunResult[T]:
+        """Ends the Task run at once with the Agent's question (ADR 0021)."""
+        handover = await self.end_attempt(
+            attempt,
+            AttemptStatus.NEEDS_INPUT,
+            "the agent needs input",
+            asked.handover,
+            usage,
+            ended,
+        )
+        result = NeedsInput(
+            task_run_id=self.id,
+            attempts=self.attempts,
+            resume_handle=attempt.resume_handle,
+            environment=self.request.environment,
+            question=asked.question,
+            handover=handover,
+        )
+        return await self.end_task_run(result)
+
+    async def end_task_run(self, result: TaskRunResult[T]) -> TaskRunResult[T]:
+        await self.ports.records.finish_task_run(self.id, result.outcome)
+        await self.emit(lambda stamp: TaskRunEnded(**stamp, outcome=result.outcome))
+        return result
 
     async def record_ended(self, attempt: Attempt) -> None:
         self.attempt = attempt
@@ -461,9 +512,7 @@ class _Drive[T: BaseModel]:
                     environment=request.environment,
                     handover=self.handover,
                 )
-        await self.ports.records.finish_task_run(self.id, result.outcome)
-        await self.emit(lambda stamp: TaskRunEnded(**stamp, outcome=result.outcome))
-        return result
+        return await self.end_task_run(result)
 
     async def finish(
         self, attempt: Attempt, usage: Usage, finished: Finished, envelope: Envelope, answer: T
@@ -481,8 +530,17 @@ class _Drive[T: BaseModel]:
             }
         )
         await self.record_ended(done)
-        done_model = cast(type[Done[T]], Done.__class_getitem__(request.output_schema))
-        result = done_model(
+        criteria = request.brief.acceptance_criteria
+        # Criteria marked for a human leave the work waiting for a verdict, not done (ADR 0016).
+        result_model = (
+            cast(
+                type[AwaitingVerification[T]],
+                AwaitingVerification.__class_getitem__(request.output_schema),
+            )
+            if any(c.verified_by is VerifiedBy.HUMAN for c in criteria)
+            else cast(type[Done[T]], Done.__class_getitem__(request.output_schema))
+        )
+        result = result_model(
             task_run_id=self.id,
             attempts=self.attempts,
             resume_handle=done.resume_handle,
@@ -491,9 +549,7 @@ class _Drive[T: BaseModel]:
             evidence=envelope.evidence,
             assumptions=envelope.assumptions,
         )
-        await ports.records.finish_task_run(self.id, Outcome.DONE)
-        await self.emit(lambda stamp: TaskRunEnded(**stamp, outcome=Outcome.DONE))
-        return result
+        return await self.end_task_run(result)
 
 
 _NEVER_STARTED = (AttemptStatus.UNAVAILABLE, AttemptStatus.NOT_ENOUGH_QUOTA)

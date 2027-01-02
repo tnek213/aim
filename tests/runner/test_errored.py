@@ -12,15 +12,15 @@ from aim.runner.adapters.process_harness import FAKE_SETUP, ProcessHarness, fixt
 
 
 def test_an_error_shows_in_status_result_and_events(rig_for: RigFor) -> None:
-    # Needs input ends the Task run once that is built. Until then it is a path not built.
-    rig = rig_for([(FAKE_SETUP, "needs_input")])
+    # Starting over is a path not built yet, so the runner errors.
+    rig = rig_for([(FAKE_SETUP, "start_over")])
 
     async def scenario() -> None:
         task_run = rig.runner.start(rig.request())
         with pytest.raises(PathNotBuilt):
             _ = await task_run.result()
         assert isinstance(task_run.status, Errored)
-        assert "needs input" in task_run.status.message
+        assert "starts over" in task_run.status.message
         seen: list[TaskRunEvent] = []
         with pytest.raises(PathNotBuilt):
             async for event in task_run.events():
@@ -43,9 +43,9 @@ class _BrokenStore(InMemoryRecordStore):
 
 
 def test_the_task_run_ends_even_if_recording_the_error_fails(rig_for: RigFor) -> None:
-    rig = rig_for([(FAKE_SETUP, "needs_input")])
+    rig = rig_for([(FAKE_SETUP, "start_over")])
     runner = AgentRunner(
-        harness=ProcessHarness([(FAKE_SETUP, fixture("needs_input"))]),
+        harness=ProcessHarness([(FAKE_SETUP, fixture("start_over"))]),
         environments=rig.environments,
         records=_BrokenStore(),
         clock=rig.clock,

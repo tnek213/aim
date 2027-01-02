@@ -78,8 +78,7 @@ def test_a_reconnecting_client_gets_the_events_after_last_event_id(client: TestC
     assert [e["id"] for e in sse_events(response.text)] == ["6", "7"]
 
 
-def test_an_error_in_the_runner_shows_in_status_and_events(client: TestClient) -> None:
-    # Awaiting verification is a path not built yet, so the runner errors.
+def test_a_human_criterion_ends_awaiting_verification(client: TestClient) -> None:
     brief: JsonValue = {
         "goal": "Make a friendly greeting",
         "acceptance_criteria": [
@@ -90,10 +89,10 @@ def test_an_error_in_the_runner_shows_in_status_and_events(client: TestClient) -
     task_run_id = start(client, brief)
 
     status = status_when_ended(client, task_run_id)
-    events = sse_events(client.get(f"/task-runs/{task_run_id}/events").text)
 
-    assert status["status"] == "errored"
-    assert events[-1]["event"] == "error"
+    assert status["status"] == "ended"
+    result = _OBJECT.validate_python(status["result"])
+    assert result["outcome"] == "awaiting_verification"
 
 
 def test_a_negative_last_event_id_is_refused(client: TestClient) -> None:
