@@ -22,7 +22,8 @@ and the notes in `dev/deep-dives/`. See the "This branch" section of
   `agent-runner-schema-tables.prototype.puml` is made from it, so never edit
   that one by hand.
 - `render.prototype.sh`: renders the three diagrams to the PNGs the page shows.
-  It needs `KROKI_URL`, the address of a Kroki server. Ask the user for it.
+  It needs `AIM_KROKI_URL`, the address of a Kroki server, which the user
+  may set in `.envrc.local`. If it is not set, ask the user for it.
 
 ## Inside the page
 

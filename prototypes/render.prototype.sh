@@ -1,14 +1,16 @@
 #!/bin/sh
 # PROTOTYPE helper: render the PlantUML diagrams beside this file to PNG.
 #
-#   KROKI_URL=https://kroki.example.org prototypes/render.prototype.sh
+#   AIM_KROKI_URL=https://kroki.example.org prototypes/render.prototype.sh
+#
+# Set AIM_KROKI_URL in .envrc.local, which git ignores, to keep it set.
 #
 # It first makes agent-runner-schema-tables.prototype.puml from the detailed
 # schema by adding "hide members", so only edit the detailed one. Large
 # diagrams can time out on a busy server, so each render is retried.
 set -eu
 cd "$(dirname "$0")"
-: "${KROKI_URL:?set KROKI_URL to a Kroki server, ask the user for it}"
+KROKI_URL="${AIM_KROKI_URL:?set AIM_KROKI_URL to a Kroki server, ask the user for it}"
 
 {
   sed -n '1,/^skinparam linetype ortho$/p' agent-runner-schema.prototype.puml |

@@ -409,3 +409,6 @@ vite.config.ts.timestamp-*
 
 # a personal agent workflow, read through AGENTS.md
 /AGENTS.local.md
+
+# personal settings for direnv, read through .envrc
+/.envrc.local
