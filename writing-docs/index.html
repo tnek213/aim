@@ -749,7 +749,8 @@ about (below). The glossary itself makes every term bold wherever it is used.</p
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="sb">```</span>
 </code></pre></div>
 <p>The build renders it through Kroki (set <code>AIM_KROKI_URL</code> to use your own
-server) and puts a PNG in its place, which opens larger on a click. Each PNG
+server, for example in <code>.envrc.local</code>, which git ignores) and puts a PNG in
+its place, which opens larger on a click. Each PNG
 is cached in <code>.cache/kroki/</code>, so a later build needs no network. See
 <code>scripts/docs-site.py</code> for the details.</p>
 <p>Draw structure, such as components, ports and adapters, in D2 with the ELK
