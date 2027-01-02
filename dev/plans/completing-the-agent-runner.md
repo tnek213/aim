@@ -58,10 +58,16 @@ port, and runs beside steps 2 to 5. Step 7 comes last.
     - The store, with transcripts compressed (ADR 0012).
     - Owner and heartbeat, interrupted task runs marked and listed, agents
       that die with AIM (ADR 0023).
+    - The CLI shows interrupted task runs when it starts, and the REST server
+      lists them (ADR 0023).
+    - The REST server finds a task run it did not start, such as one from
+      before a restart, in the record store, for its status and result.
 4. Limits, cancel and follow-ups.
     - Limits kept as they are spent, the time limit by a timer, the wrap-up
       reserve and the handover by resuming the session (ADR 0022).
-    - Cancel, with the same wrap-up (ADR 0010, ADR 0022).
+    - Cancel, with the same wrap-up (ADR 0010, ADR 0022). In the CLI, Ctrl-C
+      cancels the task run and prints its result.
+    - The CLI and the REST server take **Limits** for each agent setup.
     - A follow-up task run that resumes the session with the human replies,
       then falls through (ADR 0015).
 5. Quota.
@@ -79,6 +85,7 @@ port, and runs beside steps 2 to 5. Step 7 comes last.
     - Accounts from a local config file (ADR 0020).
     - The front ends wire the real adapters, the fakes move to `tests/fakes/`
       and the front ends' `TODO(skeleton)` imports of them go (ADR 0025).
+    - `docs/architecture.md` shows the real adapters in place of the fakes.
 
 ## Tests
 
