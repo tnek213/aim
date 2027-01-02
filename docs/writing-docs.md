@@ -43,7 +43,8 @@ a -> b
 ````
 
 The build renders it through Kroki (set `AIM_KROKI_URL` to use your own
-server) and puts a PNG in its place, which opens larger on a click. Each PNG
+server, for example in `.envrc.local`, which git ignores) and puts a PNG in
+its place, which opens larger on a click. Each PNG
 is cached in `.cache/kroki/`, so a later build needs no network. See
 `scripts/docs-site.py` for the details.
 
