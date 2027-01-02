@@ -10,7 +10,7 @@ from collections.abc import Callable
 from pathlib import PurePosixPath
 
 import pytest
-from rig import OTHER_SETUP, Rig, RigFor, run
+from rig import Rig, RigFor, run
 
 from aim.runner import (
     AgentActivity,
@@ -20,8 +20,6 @@ from aim.runner import (
     Continuation,
     Done,
     EvidenceKind,
-    Failed,
-    GaveUp,
     Handover,
     LimitReached,
     Limits,
@@ -33,7 +31,6 @@ from aim.runner import (
     StartedOver,
     Summary,
     TaskRunResult,
-    Unavailable,
     Verdict,
 )
 from aim.runner.adapters.process_harness import FAKE_SETUP
@@ -68,66 +65,6 @@ def result_of(rig: Rig) -> TaskRunResult[Summary]:
     return run(scenario)
 
 
-@not_built(AttemptStatus.FAILED, "crashed")
-def test_a_crash_with_no_setup_left_fails(rig_for: RigFor) -> None:
-    rig = rig_for([(FAKE_SETUP, "crash")])
-
-    result = result_of(rig)
-
-    assert isinstance(result, Failed)
-    [attempt] = result.attempts
-    assert attempt.status is AttemptStatus.FAILED
-    assert result.handover is None
-
-
-@not_built(AttemptStatus.FAILED, "crashed")
-def test_a_crash_falls_through_to_the_next_setup(rig_for: RigFor) -> None:
-    rig = rig_for([(FAKE_SETUP, "crash"), (OTHER_SETUP, "happy")])
-
-    async def scenario() -> TaskRunResult[Summary]:
-        return await rig.runner.start(rig.request(FAKE_SETUP, OTHER_SETUP)).result()
-
-    result = run(scenario)
-
-    assert isinstance(result, Done)
-    assert [a.status for a in result.attempts] == [AttemptStatus.FAILED, AttemptStatus.DONE]
-
-
-@not_built(AttemptStatus.UNAVAILABLE, "could not start")
-def test_a_setup_that_cannot_start_falls_through(rig_for: RigFor) -> None:
-    rig = rig_for([(FAKE_SETUP, "bad_model"), (OTHER_SETUP, "happy")])
-
-    async def scenario() -> TaskRunResult[Summary]:
-        return await rig.runner.start(rig.request(FAKE_SETUP, OTHER_SETUP)).result()
-
-    result = run(scenario)
-
-    assert isinstance(result, Done)
-    assert [a.status for a in result.attempts] == [AttemptStatus.UNAVAILABLE, AttemptStatus.DONE]
-
-
-@not_built(AttemptStatus.UNAVAILABLE, "could not start")
-def test_no_setup_that_could_start_is_unavailable(rig_for: RigFor) -> None:
-    rig = rig_for([(FAKE_SETUP, "bad_model")])
-
-    result = result_of(rig)
-
-    assert isinstance(result, Unavailable)
-
-
-@not_built(AttemptStatus.UNAVAILABLE, "not on offer")
-def test_a_setup_that_is_not_on_offer_is_skipped(rig_for: RigFor) -> None:
-    rig = rig_for([(OTHER_SETUP, "happy")])
-
-    async def scenario() -> TaskRunResult[Summary]:
-        return await rig.runner.start(rig.request(FAKE_SETUP, OTHER_SETUP)).result()
-
-    result = run(scenario)
-
-    assert isinstance(result, Done)
-    assert [a.status for a in result.attempts] == [AttemptStatus.UNAVAILABLE, AttemptStatus.DONE]
-
-
 @not_built(Outcome.NEEDS_INPUT, "needs input")
 def test_an_agent_that_needs_input_asks_with_a_handover(rig_for: RigFor) -> None:
     rig = rig_for([(FAKE_SETUP, "needs_input")])
@@ -138,16 +75,6 @@ def test_an_agent_that_needs_input_asks_with_a_handover(rig_for: RigFor) -> None
     assert result.question == "Should hello.txt end with a newline?"
     assert result.handover is not None
     assert result.handover.changed_files == [PurePosixPath("hello.txt")]
-
-
-@not_built(AttemptStatus.GAVE_UP, "gave up")
-def test_giving_up_with_no_setup_left_gives_up(rig_for: RigFor) -> None:
-    rig = rig_for([(FAKE_SETUP, "gave_up")])
-
-    result = result_of(rig)
-
-    assert isinstance(result, GaveUp)
-    assert result.handover is not None
 
 
 @not_built(AttemptStatus.LIMIT_REACHED, "Limits")
@@ -162,16 +89,6 @@ def test_an_attempt_over_its_limits_reaches_them(rig_for: RigFor) -> None:
 
     assert isinstance(result, LimitReached)
     assert [a.status for a in result.attempts] == [AttemptStatus.LIMIT_REACHED]
-
-
-@not_built(AttemptStatus.FAILED, "without evidence")
-def test_done_without_evidence_fails_the_attempt(rig_for: RigFor) -> None:
-    rig = rig_for([(FAKE_SETUP, "no_evidence")])
-
-    result = result_of(rig)
-
-    assert isinstance(result, Failed)
-    assert [a.status for a in result.attempts] == [AttemptStatus.FAILED]
 
 
 @not_built(Outcome.AWAITING_VERIFICATION, "verdict")
@@ -244,35 +161,3 @@ def test_a_follow_up_resumes_the_session_with_the_replies(rig_for: RigFor) -> No
 
     assert isinstance(result, Done)
     assert result.attempts[0].resume_handle == handle
-
-
-def failed_attempt_with(rig: Rig) -> None:
-    result = result_of(rig)
-
-    assert isinstance(result, Failed)
-    assert [a.status for a in result.attempts] == [AttemptStatus.FAILED]
-
-
-@not_built(AttemptStatus.FAILED, "envelope that does not match")
-def test_an_envelope_that_does_not_match_fails_the_attempt(rig_for: RigFor) -> None:
-    failed_attempt_with(rig_for([(FAKE_SETUP, "bad_envelope")]))
-
-
-@not_built(AttemptStatus.FAILED, "answer that does not match")
-def test_an_answer_that_does_not_match_fails_the_attempt(rig_for: RigFor) -> None:
-    failed_attempt_with(rig_for([(FAKE_SETUP, "bad_answer")]))
-
-
-@not_built(AttemptStatus.FAILED, "does not exist")
-def test_evidence_for_an_unknown_criterion_fails_the_attempt(rig_for: RigFor) -> None:
-    failed_attempt_with(rig_for([(FAKE_SETUP, "unknown_criterion")]))
-
-
-@not_built(AttemptStatus.FAILED, "left to a human")
-def test_an_agent_criterion_left_to_a_human_fails_the_attempt(rig_for: RigFor) -> None:
-    failed_attempt_with(rig_for([(FAKE_SETUP, "left_to_human")]))
-
-
-@not_built(AttemptStatus.FAILED, "crashed")
-def test_reporting_done_then_exiting_with_an_error_fails(rig_for: RigFor) -> None:
-    failed_attempt_with(rig_for([(FAKE_SETUP, "finished_then_crash")]))

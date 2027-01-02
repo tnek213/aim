@@ -1,5 +1,5 @@
-"""The runner's logic. The walking skeleton builds only the happy path: one Agent setup, one
-Attempt, done. Every other path raises PathNotBuilt, naming what it will return."""
+"""The runner's logic. A Task run tries its Agent setups in order and falls through on any
+failure (ADR 0005). Paths not built yet raise PathNotBuilt, naming what they will return."""
 
 import asyncio
 from collections.abc import AsyncIterator, Callable
@@ -10,11 +10,12 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ValidationError
 
-from aim.runner._envelope import Envelope, envelope_schema, instructions
+from aim.runner._envelope import AgentHandover, Envelope, envelope_schema, instructions
 from aim.runner._errors import InvalidTaskRunRequest, PathNotBuilt
 from aim.runner._events import (
     AgentActivity,
     AttemptEnded,
+    AttemptSkipped,
     AttemptStarted,
     Ended,
     Errored,
@@ -32,9 +33,14 @@ from aim.runner._result import (
     Done,
     Evidence,
     EvidenceKind,
+    Failed,
+    GaveUp,
+    Handover,
+    LimitReached,
     Outcome,
     TaskRunId,
     TaskRunResult,
+    Unavailable,
     Usage,
 )
 from aim.runner._setups import AgentSetup, AvailableAgentSetup, Estimate, Limits, ResumeHandle
@@ -47,6 +53,7 @@ from aim.runner.ports import (
     Environments,
     Finished,
     Harness,
+    HarnessExit,
     QuotaObserved,
     RecordStore,
     UsageReported,
@@ -176,6 +183,19 @@ class AgentRunner:
         return TaskRun(feed)
 
 
+class _FallThrough(Exception):
+    """An Attempt that ended without the Task run ending: the next Agent setup gets a turn
+    (ADR 0005)."""
+
+    def __init__(
+        self, status: AttemptStatus, reason: str, handover: AgentHandover | None = None
+    ) -> None:
+        super().__init__(reason)
+        self.status: AttemptStatus = status
+        self.reason: str = reason
+        self.handover: AgentHandover | None = handover
+
+
 class _Drive[T: BaseModel]:
     """One Task run, from start to result."""
 
@@ -185,6 +205,8 @@ class _Drive[T: BaseModel]:
         self.feed: _Feed[T] = feed
         self.id: TaskRunId = feed.task_run_id
         self.attempt: Attempt | None = None
+        self.attempts: list[Attempt] = []
+        self.handover: Handover | None = None
 
     async def emit(self, make: Callable[[_Stamp], TaskRunEvent]) -> None:
         await self.feed.emit(self.ports.clock.now(), make)
@@ -220,12 +242,45 @@ class _Drive[T: BaseModel]:
             raise PathNotBuilt(None, "ADR 0015", "a follow-up Task run from a continuation")
         await self.ports.records.create_task_run(self.id, request.brief)
         await self.emit(lambda stamp: TaskRunStarted(**stamp))
+        for number, planned in enumerate(request.agent_setups, start=1):
+            if not await self.on_offer(planned):
+                await self.skip(number, planned)
+                continue
+            result = await self.try_setup(number, planned)
+            if result is not None:
+                return result
+        return await self.no_setup_left()
 
-        # TODO(skeleton): one Attempt with the first Agent setup. Falling through to the next
-        # one on any failure is ADR 0005.
-        planned = request.agent_setups[0]
-        estimate = await self.check_setup(planned)
-        attempt, handle = await self.start_attempt(1, planned, estimate)
+    async def on_offer(self, planned: PlannedSetup) -> bool:
+        live = await self.ports.harness.list_agent_setups()
+        return planned.agent_setup in [available.agent_setup for available in live]
+
+    async def skip(self, number: int, planned: PlannedSetup) -> None:
+        """Records an Agent setup that is not on offer as an Attempt that never started."""
+        status = AttemptStatus.UNAVAILABLE
+        skipped = Attempt(
+            number=number,
+            agent_setup=planned.agent_setup,
+            status=status,
+            reason="the agent setup is not on offer",
+            estimate=planned.estimate,
+            limits=planned.limits,
+            environment=self.request.environment,
+            transcript_id=f"{self.id}/{number}",
+        )
+        self.attempts.append(skipped)
+        await self.ports.records.write_attempt(self.id, skipped)
+        await self.emit(lambda stamp: AttemptSkipped(**stamp, number=number, status=status))
+
+    async def try_setup(self, number: int, planned: PlannedSetup) -> TaskRunResult[T] | None:
+        """One Attempt with the Agent setup. Returns the result if it ends the Task run, or
+        None to fall through to the next one."""
+        request = self.request
+        # TODO(skeleton): check the estimate against the Quota, then wait or skip (ADR 0006).
+        estimate = await self.ports.harness.corrected_estimate(
+            planned.agent_setup, planned.estimate
+        )
+        attempt, handle = await self.start_attempt(number, planned, estimate)
         session = self.ports.harness.start(
             planned.agent_setup,
             request.environment,
@@ -235,25 +290,17 @@ class _Drive[T: BaseModel]:
         )
         try:
             usage = await self.follow(session, attempt, planned.limits)
-            finished = await self.read_exit(session)
+            ended = await session.wait()
         finally:
             await session.close()
-        envelope = self.read_envelope(finished)
-        answer = self.read_answer(envelope)
+        try:
+            finished = _read_exit(ended)
+            envelope = self.read_envelope(finished)
+            answer = self.read_answer(envelope)
+        except _FallThrough as fall:
+            await self.end_attempt(attempt, fall, usage, ended)
+            return None
         return await self.finish(attempt, usage, finished, envelope, answer)
-
-    async def check_setup(self, planned: PlannedSetup) -> Estimate:
-        """The planned Agent setup is on offer, and its estimate fits. Returns the estimate."""
-        setup = planned.agent_setup
-        live = await self.ports.harness.list_agent_setups()
-        if setup not in [available.agent_setup for available in live]:
-            raise PathNotBuilt(
-                AttemptStatus.UNAVAILABLE,
-                "ADR 0005, ADR 0017",
-                "an Agent setup that is not on offer is skipped, unavailable if none could start",
-            )
-        # TODO(skeleton): check the estimate against the Quota, then wait or skip (ADR 0006).
-        return await self.ports.harness.corrected_estimate(setup, planned.estimate)
 
     async def start_attempt(
         self, number: int, planned: PlannedSetup, estimate: Estimate
@@ -308,35 +355,19 @@ class _Drive[T: BaseModel]:
                     pass
         return usage.model_copy(update={"duration": self.ports.clock.now() - started_at})
 
-    async def read_exit(self, session: AgentSession) -> Finished:
-        match await session.wait():
-            case CouldNotStart(reason=reason):
-                raise PathNotBuilt(
-                    AttemptStatus.UNAVAILABLE,
-                    "ADR 0005",
-                    f"an Agent setup that could not start falls through ({reason})",
-                )
-            case Crashed(exit_code=exit_code):
-                raise PathNotBuilt(
-                    AttemptStatus.FAILED,
-                    "ADR 0005, ADR 0010",
-                    f"a crashed Attempt falls through, with its transcript (exit {exit_code})",
-                )
-            case Finished() as finished:
-                return finished
-
     def read_envelope(self, finished: Finished) -> Envelope:
         try:
             envelope = Envelope.model_validate(finished.envelope)
         except ValidationError as error:
-            raise _failed(f"an envelope that does not match its schema ({error.error_count()})")
+            raise _FallThrough(
+                AttemptStatus.FAILED,
+                f"the envelope does not match its schema ({error.error_count()} errors)",
+            ) from error
         match envelope.outcome:
             case "needs_input":
                 raise PathNotBuilt(Outcome.NEEDS_INPUT, "ADR 0002", "an agent that needs input")
             case "gave_up":
-                raise PathNotBuilt(
-                    AttemptStatus.GAVE_UP, "ADR 0017", "an agent that gave up falls through"
-                )
+                raise _FallThrough(AttemptStatus.GAVE_UP, "the agent gave up", envelope.handover)
             case "start_over":
                 # TODO(skeleton): a fresh Environment and a new agent in the same Attempt, at
                 # most 3 times (ADR 0009).
@@ -349,7 +380,10 @@ class _Drive[T: BaseModel]:
         try:
             answer = request.output_schema.model_validate(envelope.answer)
         except ValidationError as error:
-            raise _failed(f"an answer that does not match its model ({error.error_count()})")
+            raise _FallThrough(
+                AttemptStatus.FAILED,
+                f"the answer does not match its model ({error.error_count()} errors)",
+            ) from error
         _check_evidence(request.brief, envelope.evidence)
         if any(c.verified_by is VerifiedBy.HUMAN for c in request.brief.acceptance_criteria):
             raise PathNotBuilt(
@@ -358,6 +392,81 @@ class _Drive[T: BaseModel]:
                 "criteria marked for a human wait for a verdict",
             )
         return answer
+
+    async def end_attempt(
+        self, attempt: Attempt, fall: _FallThrough, usage: Usage, ended: HarnessExit
+    ) -> None:
+        """Records an Attempt that fell through, with its Handover if it left one."""
+        ports = self.ports
+        changed_files = await ports.environments.changed_files(self.request.environment)
+        if not isinstance(ended, CouldNotStart):
+            await ports.harness.learn_from_attempt(attempt.agent_setup, attempt.estimate, usage)
+        if fall.handover is not None:
+            given = fall.handover
+            self.handover = Handover(
+                did=given.did,
+                approach_still_right=given.approach_still_right,
+                problems=given.problems,
+                next_step=given.next_step,
+                changed_files=changed_files,
+            )
+        final_message = ended.final_message if isinstance(ended, Finished) else None
+        over = attempt.model_copy(
+            update={
+                "status": fall.status,
+                "reason": fall.reason,
+                "final_message": final_message,
+                "usage": usage,
+                "changed_files": changed_files,
+            }
+        )
+        self.attempt = over
+        self.attempts.append(over)
+        await ports.records.write_attempt(self.id, over)
+        await self.emit(lambda stamp: AttemptEnded(**stamp, attempt=over))
+
+    async def no_setup_left(self) -> TaskRunResult[T]:
+        """Ends with the outcome that names the cheapest way on (ADR 0017)."""
+        request = self.request
+        attempts = self.attempts
+        last_handle = attempts[-1].resume_handle
+        outcome = _way_on(attempts)
+        result: TaskRunResult[T]
+        match outcome:
+            case Outcome.UNAVAILABLE:
+                result = Unavailable(
+                    task_run_id=self.id,
+                    attempts=attempts,
+                    resume_handle=last_handle,
+                    environment=request.environment,
+                )
+            case Outcome.LIMIT_REACHED:
+                result = LimitReached(
+                    task_run_id=self.id,
+                    attempts=attempts,
+                    resume_handle=last_handle,
+                    environment=request.environment,
+                    handover=self.handover,
+                )
+            case Outcome.GAVE_UP:
+                result = GaveUp(
+                    task_run_id=self.id,
+                    attempts=attempts,
+                    resume_handle=last_handle,
+                    environment=request.environment,
+                    handover=self.handover,
+                )
+            case _:
+                result = Failed(
+                    task_run_id=self.id,
+                    attempts=attempts,
+                    resume_handle=last_handle,
+                    environment=request.environment,
+                    handover=self.handover,
+                )
+        await self.ports.records.finish_task_run(self.id, result.outcome)
+        await self.emit(lambda stamp: TaskRunEnded(**stamp, outcome=result.outcome))
+        return result
 
     async def finish(
         self, attempt: Attempt, usage: Usage, finished: Finished, envelope: Envelope, answer: T
@@ -375,12 +484,13 @@ class _Drive[T: BaseModel]:
             }
         )
         self.attempt = done
+        self.attempts.append(done)
         await ports.records.write_attempt(self.id, done)
         await self.emit(lambda stamp: AttemptEnded(**stamp, attempt=done))
         done_model = cast(type[Done[T]], Done.__class_getitem__(request.output_schema))
         result = done_model(
             task_run_id=self.id,
-            attempts=[done],
+            attempts=self.attempts,
             resume_handle=done.resume_handle,
             environment=request.environment,
             answer=answer,
@@ -392,6 +502,36 @@ class _Drive[T: BaseModel]:
         return result
 
 
+_NEVER_STARTED = (AttemptStatus.UNAVAILABLE, AttemptStatus.NOT_ENOUGH_QUOTA)
+
+
+def _way_on(attempts: list[Attempt]) -> Outcome:
+    """Limit reached if any Attempt reached its Limits, else gave up if every agent that ran
+    gave up, else failed. Unavailable if no agent ran (ADR 0017)."""
+    ran = [a.status for a in attempts if a.status not in _NEVER_STARTED]
+    if not ran:
+        return Outcome.UNAVAILABLE
+    if AttemptStatus.LIMIT_REACHED in ran:
+        return Outcome.LIMIT_REACHED
+    if all(status is AttemptStatus.GAVE_UP for status in ran):
+        return Outcome.GAVE_UP
+    return Outcome.FAILED
+
+
+def _read_exit(ended: HarnessExit) -> Finished:
+    match ended:
+        case CouldNotStart(reason=reason):
+            raise _FallThrough(AttemptStatus.UNAVAILABLE, f"the harness could not start: {reason}")
+        case Crashed(exit_code=exit_code, stderr_tail=stderr_tail):
+            tail = stderr_tail.strip().splitlines()
+            said = f": {tail[-1]}" if tail else ""
+            raise _FallThrough(
+                AttemptStatus.FAILED, f"the agent crashed with exit code {exit_code}{said}"
+            )
+        case Finished() as finished:
+            return finished
+
+
 def _over(limits: Limits, usage: Usage) -> bool:
     if limits.tokens is not None and usage.input_tokens + usage.output_tokens > limits.tokens:
         return True
@@ -400,24 +540,18 @@ def _over(limits: Limits, usage: Usage) -> bool:
     return limits.money is not None and usage.cost is not None and usage.cost > limits.money
 
 
-def _failed(what: str) -> PathNotBuilt:
-    return PathNotBuilt(
-        AttemptStatus.FAILED, "ADR 0005", f"{what} fails the Attempt and falls through"
-    )
-
-
 def _check_evidence(brief: Brief, evidence: list[Evidence]) -> None:
     """Every criterion an agent checks needs evidence that is not left to a human (ADR 0010,
     ADR 0016). AIM checks coverage, not that the evidence is true."""
     criteria = brief.acceptance_criteria
     if any(e.criterion > len(criteria) for e in evidence):
-        raise _failed("evidence for a criterion that does not exist")
+        raise _FallThrough(AttemptStatus.FAILED, "evidence for a criterion that does not exist")
     covered = {e.criterion for e in evidence if e.kind is not EvidenceKind.HUMAN}
     left_to_human = {e.criterion for e in evidence if e.kind is EvidenceKind.HUMAN}
     for number, criterion in enumerate(criteria, start=1):
         if criterion.verified_by is VerifiedBy.HUMAN:
             continue
         if number in left_to_human:
-            raise _failed("an agent's criterion left to a human")
+            raise _FallThrough(AttemptStatus.FAILED, "an agent's criterion left to a human")
         if number not in covered:
-            raise _failed("a criterion without evidence")
+            raise _FallThrough(AttemptStatus.FAILED, f"no evidence for criterion {number}")
